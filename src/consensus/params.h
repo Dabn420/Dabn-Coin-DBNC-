@@ -123,6 +123,8 @@ struct Params {
     bool fPowNoRetargeting;
     int64_t nPowTargetSpacing;
     int64_t nPowTargetTimespan;
+    /** Number of recent blocks the LWMA difficulty adjustment averages over */
+    int64_t nLwmaAveragingWindow{90};
     std::chrono::seconds PowTargetSpacing() const
     {
         return std::chrono::seconds{nPowTargetSpacing};

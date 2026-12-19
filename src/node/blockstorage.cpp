@@ -145,8 +145,10 @@ bool BlockTreeDB::LoadBlockIndexGuts(const Consensus::Params& consensusParams, s
                 pindexNew->nStatus        = diskindex.nStatus;
                 pindexNew->nTx            = diskindex.nTx;
 
-                if (!CheckProofOfWork(pindexNew->GetBlockHash(), pindexNew->nBits, consensusParams)) {
-                    LogError("%s: CheckProofOfWork failed: %s\n", __func__, pindexNew->ToString());
+                // The RandomX proof of work was verified when this header was accepted. Redoing it
+                // for every block at startup would take far too long, so only check nBits here.
+                if (!DeriveTarget(pindexNew->nBits, consensusParams.powLimit)) {
+                    LogError("%s: invalid nBits: %s\n", __func__, pindexNew->ToString());
                     return false;
                 }
 
@@ -1067,8 +1069,9 @@ bool BlockManager::ReadBlock(CBlock& block, const FlatFilePos& pos, const std::o
 
     const auto block_hash{block.GetHash()};
 
-    // Check the header
-    if (!CheckProofOfWork(block_hash, block.nBits, GetConsensus())) {
+    // Check the header. Its RandomX proof of work was verified when the block was accepted, and
+    // block_hash is compared with the expected hash below, so only nBits is checked here.
+    if (!DeriveTarget(block.nBits, GetConsensus().powLimit)) {
         LogError("Errors in block header at %s while reading block", pos.ToString());
         return false;
     }

@@ -135,22 +135,9 @@ UniValue CreateRolledBackUTXOSnapshot(
  */
 double GetDifficulty(const CBlockIndex& blockindex)
 {
-    int nShift = (blockindex.nBits >> 24) & 0xff;
-    double dDiff =
-        (double)0x0000ffff / (double)(blockindex.nBits & 0x00ffffff);
-
-    while (nShift < 29)
-    {
-        dDiff *= 256.0;
-        nShift++;
-    }
-    while (nShift > 29)
-    {
-        dDiff /= 256.0;
-        nShift--;
-    }
-
-    return dDiff;
+    // Dabn Coin reports difficulty as the expected number of RandomX hashes needed to find a
+    // block at this target, the same number XMRig and RandomX pools show.
+    return GetBlockProof(blockindex).getdouble();
 }
 
 static int ComputeNextBlockAndDepth(const CBlockIndex& tip, const CBlockIndex& blockindex, const CBlockIndex*& next)

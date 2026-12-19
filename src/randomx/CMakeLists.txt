@@ -222,6 +222,8 @@ set_property(TARGET randomx PROPERTY CXX_STANDARD 11)
 set_property(TARGET randomx PROPERTY CXX_STANDARD_REQUIRED ON)
 set_property(TARGET randomx PROPERTY PUBLIC_HEADER src/randomx.h)
 
+# Dabn Coin: when built inside the node (RANDOMX_EMBEDDED), only the library is needed.
+if(NOT RANDOMX_EMBEDDED)
 include(GNUInstallDirs)
 install(TARGETS randomx
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -270,3 +272,4 @@ if(NOT HAVE_CXX_ATOMICS)
 endif()
 set_property(TARGET randomx-benchmark PROPERTY POSITION_INDEPENDENT_CODE ON)
 set_property(TARGET randomx-benchmark PROPERTY CXX_STANDARD 11)
+endif()

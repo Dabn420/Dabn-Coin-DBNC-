@@ -7,44 +7,55 @@
 
 #include <arith_uint256.h>
 #include <chain.h>
+#include <pow_randomx.h>
 #include <primitives/block.h>
 #include <uint256.h>
 #include <util/check.h>
 
+#include <algorithm>
+
 unsigned int GetNextWorkRequired(const CBlockIndex* pindexLast, const CBlockHeader *pblock, const Consensus::Params& params)
 {
     assert(pindexLast != nullptr);
-    unsigned int nProofOfWorkLimit = UintToArith256(params.powLimit).GetCompact();
+    if (params.fPowNoRetargeting) return pindexLast->nBits;
+    return GetNextWorkRequiredLWMA(pindexLast, params);
+}
 
-    // Only change once per difficulty adjustment interval
-    if ((pindexLast->nHeight+1) % params.DifficultyAdjustmentInterval() != 0)
-    {
-        if (params.fPowAllowMinDifficultyBlocks)
-        {
-            // Special difficulty rule for testnet:
-            // If the new block's timestamp is more than 2* 10 minutes
-            // then it MUST be a min-difficulty block.
-            if (pblock->GetBlockTime() > pindexLast->GetBlockTime() + params.nPowTargetSpacing*2)
-                return nProofOfWorkLimit;
-            else
-            {
-                // Return the last non-special-min-difficulty-rules-block
-                const CBlockIndex* pindex = pindexLast;
-                while (pindex->pprev && pindex->nHeight % params.DifficultyAdjustmentInterval() != 0 && pindex->nBits == nProofOfWorkLimit)
-                    pindex = pindex->pprev;
-                return pindex->nBits;
-            }
-        }
-        return pindexLast->nBits;
+// LWMA-1 by zawy12 (https://github.com/zawy12/difficulty-algorithms/issues/3), adapted for
+// Dabn Coin. While the chain is shorter than the averaging window, every block mined so far is
+// used, so difficulty starts adjusting from block 2 instead of staying at the minimum.
+unsigned int GetNextWorkRequiredLWMA(const CBlockIndex* pindexLast, const Consensus::Params& params)
+{
+    assert(pindexLast != nullptr);
+    const arith_uint256 pow_limit{UintToArith256(params.powLimit)};
+    const int64_t T{params.nPowTargetSpacing};
+    const int64_t height{pindexLast->nHeight};
+    const int64_t N{std::min<int64_t>(params.nLwmaAveragingWindow, height)};
+    if (N < 1) return pow_limit.GetCompact();
+
+    // k makes the weighted solve-time sum equal the average target when blocks arrive every T.
+    const int64_t k{N * (N + 1) * T / 2};
+
+    arith_uint256 sum_target;
+    int64_t weighted_solvetimes{0};
+    int64_t previous_timestamp{pindexLast->GetAncestor(height - N)->GetBlockTime()};
+    for (int64_t i{height - N + 1}, j{1}; i <= height; ++i, ++j) {
+        const CBlockIndex* block{pindexLast->GetAncestor(i)};
+        // Out-of-order timestamps are treated as 1 second solves, and one slow block can count
+        // for at most 6 target spacings, so timestamp games can't swing difficulty much.
+        const int64_t this_timestamp{std::max(block->GetBlockTime(), previous_timestamp + 1)};
+        const int64_t solvetime{std::min(6 * T, this_timestamp - previous_timestamp)};
+        previous_timestamp = this_timestamp;
+        weighted_solvetimes += solvetime * j;
+
+        arith_uint256 target;
+        target.SetCompact(block->nBits);
+        sum_target += target / arith_uint256{static_cast<uint64_t>(k * N)};
     }
 
-    // Go back by what we want to be 14 days worth of blocks
-    int nHeightFirst = pindexLast->nHeight - (params.DifficultyAdjustmentInterval()-1);
-    assert(nHeightFirst >= 0);
-    const CBlockIndex* pindexFirst = pindexLast->GetAncestor(nHeightFirst);
-    assert(pindexFirst);
-
-    return CalculateNextWorkRequired(pindexLast, pindexFirst->GetBlockTime(), params);
+    arith_uint256 next_target{sum_target * arith_uint256{static_cast<uint64_t>(weighted_solvetimes)}};
+    if (next_target > pow_limit || next_target == 0) next_target = pow_limit;
+    return next_target.GetCompact();
 }
 
 unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nFirstBlockTime, const Consensus::Params& params)
@@ -89,58 +100,18 @@ unsigned int CalculateNextWorkRequired(const CBlockIndex* pindexLast, int64_t nF
 bool PermittedDifficultyTransition(const Consensus::Params& params, int64_t height, uint32_t old_nbits, uint32_t new_nbits)
 {
     if (params.fPowAllowMinDifficultyBlocks) return true;
-
-    if (height % params.DifficultyAdjustmentInterval() == 0) {
-        int64_t smallest_timespan = params.nPowTargetTimespan/4;
-        int64_t largest_timespan = params.nPowTargetTimespan*4;
-
-        const arith_uint256 pow_limit = UintToArith256(params.powLimit);
-        arith_uint256 observed_new_target;
-        observed_new_target.SetCompact(new_nbits);
-
-        // Calculate the largest difficulty value possible:
-        arith_uint256 largest_difficulty_target;
-        largest_difficulty_target.SetCompact(old_nbits);
-        largest_difficulty_target *= largest_timespan;
-        largest_difficulty_target /= params.nPowTargetTimespan;
-
-        if (largest_difficulty_target > pow_limit) {
-            largest_difficulty_target = pow_limit;
-        }
-
-        // Round and then compare this new calculated value to what is
-        // observed.
-        arith_uint256 maximum_new_target;
-        maximum_new_target.SetCompact(largest_difficulty_target.GetCompact());
-        if (maximum_new_target < observed_new_target) return false;
-
-        // Calculate the smallest difficulty value possible:
-        arith_uint256 smallest_difficulty_target;
-        smallest_difficulty_target.SetCompact(old_nbits);
-        smallest_difficulty_target *= smallest_timespan;
-        smallest_difficulty_target /= params.nPowTargetTimespan;
-
-        if (smallest_difficulty_target > pow_limit) {
-            smallest_difficulty_target = pow_limit;
-        }
-
-        // Round and then compare this new calculated value to what is
-        // observed.
-        arith_uint256 minimum_new_target;
-        minimum_new_target.SetCompact(smallest_difficulty_target.GetCompact());
-        if (minimum_new_target > observed_new_target) return false;
-    } else if (old_nbits != new_nbits) {
-        return false;
-    }
-    return true;
+    // See pow.h: with per-block LWMA retargeting only the target's validity can be checked here.
+    return DeriveTarget(new_nbits, params.powLimit).has_value();
 }
 
 // Bypasses the actual proof of work check during fuzz testing with a simplified validation checking whether
-// the most significant bit of the last byte of the hash is set.
-bool CheckProofOfWork(uint256 hash, unsigned int nBits, const Consensus::Params& params)
+// the most significant bit of the last byte of the block hash is set.
+bool CheckProofOfWork(const CBlockHeader& header, const Consensus::Params& params, bool use_cache)
 {
-    if (EnableFuzzDeterminism()) return (hash.data()[31] & 0x80) == 0;
-    return CheckProofOfWorkImpl(hash, nBits, params);
+    if (EnableFuzzDeterminism()) return (header.GetHash().data()[31] & 0x80) == 0;
+    // Reject an invalid nBits before spending CPU time on RandomX.
+    if (!DeriveTarget(header.nBits, params.powLimit)) return false;
+    return CheckProofOfWorkImpl(dbnc::GetPoWHash(header, use_cache), header.nBits, params);
 }
 
 std::optional<arith_uint256> DeriveTarget(unsigned int nBits, const uint256 pow_limit)
@@ -158,13 +129,13 @@ std::optional<arith_uint256> DeriveTarget(unsigned int nBits, const uint256 pow_
     return bnTarget;
 }
 
-bool CheckProofOfWorkImpl(uint256 hash, unsigned int nBits, const Consensus::Params& params)
+bool CheckProofOfWorkImpl(uint256 pow_hash, unsigned int nBits, const Consensus::Params& params)
 {
     auto bnTarget{DeriveTarget(nBits, params.powLimit)};
     if (!bnTarget) return false;
 
     // Check proof of work matches claimed amount
-    if (UintToArith256(hash) > bnTarget)
+    if (UintToArith256(pow_hash) > bnTarget)
         return false;
 
     return true;

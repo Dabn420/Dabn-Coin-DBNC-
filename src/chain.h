@@ -25,8 +25,11 @@
 /**
  * Maximum amount of time that a block timestamp is allowed to exceed the
  * current time before the block will be accepted.
+ *
+ * Dabn Coin retargets every block (LWMA), so this is kept short (3 target
+ * spacings) to stop miners from lowering difficulty with future timestamps.
  */
-inline constexpr int64_t MAX_FUTURE_BLOCK_TIME = 2 * 60 * 60;
+inline constexpr int64_t MAX_FUTURE_BLOCK_TIME = 6 * 60;
 
 /**
  * Timestamp window used as a grace period by code that compares external
@@ -34,7 +37,7 @@ inline constexpr int64_t MAX_FUTURE_BLOCK_TIME = 2 * 60 * 60;
  * to block timestamps. This should be set at least as high as
  * MAX_FUTURE_BLOCK_TIME.
  */
-inline constexpr int64_t TIMESTAMP_WINDOW = MAX_FUTURE_BLOCK_TIME;
+inline constexpr int64_t TIMESTAMP_WINDOW = 2 * 60 * 60;
 //! Init values for CBlockIndex nSequenceId when loaded from disk
 inline constexpr int32_t SEQ_ID_BEST_CHAIN_FROM_DISK = 0;
 inline constexpr int32_t SEQ_ID_INIT_FROM_DISK = 1;
