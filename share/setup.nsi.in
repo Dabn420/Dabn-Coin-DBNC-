@@ -31,16 +31,25 @@ Unicode true
 !define MUI_UNWELCOMEFINISHPAGE_BITMAP "@abs_top_srcdir@/share/pixmaps/nsis-wizard.bmp"
 !define MUI_UNFINISHPAGE_NOAUTOCLOSE
 
+# DBNC Miner (node + gateway + XMRig launcher), built by the Windows build workflow into this folder.
+!define DBNC_MINER_DIR "@abs_top_srcdir@/build-miner/DBNC Miner"
+!define FW_NODE_RULE "Dabn Coin node"
+!define FW_WALLET_RULE "Dabn Coin wallet"
+!define FW_MINER_RULE "DBNC Miner (mining gateway)"
+!define MUI_COMPONENTSPAGE_SMALLDESC
+
 # Included files
 !include Sections.nsh
 !include MUI2.nsh
 !include x64.nsh
+!include LogicLib.nsh
 
 # Variables
 Var StartMenuGroup
 
 # Installer pages
 !insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_DIRECTORY
 !insertmacro MUI_PAGE_STARTMENU Application $StartMenuGroup
 !insertmacro MUI_PAGE_INSTFILES
@@ -69,7 +78,8 @@ InstallDirRegKey HKCU "${REGKEY}" Path
 ShowUninstDetails show
 
 # Installer sections
-Section -Main SEC0000
+Section "!Dabn Coin wallet and node" SEC0000
+    SectionIn RO
     SetOutPath $INSTDIR
     SetOverwrite on
     File "@BIN_DIR@/@BITCOIN_GUI_NAME@@EXEEXT@"
@@ -89,6 +99,43 @@ Section -Main SEC0000
     WriteRegStr HKCU "${REGKEY}\Components" Main 1
 SectionEnd
 
+Section "DBNC Miner (mine with one click)" SEC0002
+    SetOutPath "$INSTDIR\DBNC Miner"
+    SetOverwrite on
+    File /nonfatal /r "${DBNC_MINER_DIR}/*.*"
+    SetOutPath $INSTDIR
+    WriteRegStr HKCU "${REGKEY}\Components" Miner 1
+SectionEnd
+
+Section "Windows Firewall rules" SEC0003
+    # Port 24200 lets other Dabn Coin nodes connect (node and wallet); DBNC Miner's ports 3333 and
+    # 8420 are opened to this PC's own network only, for other PCs mining through it.
+    nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${FW_NODE_RULE}"'
+    Pop $0
+    nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${FW_NODE_RULE}" dir=in action=allow program="$INSTDIR\daemon\@BITCOIN_DAEMON_NAME@@EXEEXT@" protocol=TCP localport=24200 profile=any enable=yes'
+    Pop $0
+    nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${FW_WALLET_RULE}"'
+    Pop $0
+    nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${FW_WALLET_RULE}" dir=in action=allow program="$INSTDIR\@BITCOIN_GUI_NAME@@EXEEXT@" protocol=TCP localport=24200 profile=any enable=yes'
+    Pop $0
+    ${If} ${SectionIsSelected} ${SEC0002}
+        nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${FW_MINER_RULE}"'
+        Pop $0
+        nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${FW_MINER_RULE}" dir=in action=allow program="$INSTDIR\DBNC Miner\DBNC Miner.exe" protocol=TCP localport=3333,8420 remoteip=LocalSubnet profile=any enable=yes'
+        Pop $0
+    ${EndIf}
+    WriteRegStr HKCU "${REGKEY}\Components" Firewall 1
+SectionEnd
+
+LangString DESC_SEC0000 ${LANG_ENGLISH} "The Dabn Coin wallet (with its window) and the node programs."
+LangString DESC_SEC0002 ${LANG_ENGLISH} "DBNC Miner runs the node, the mining gateway and XMRig together: press Start to mine. XMRig itself is downloaded when you first start mining."
+LangString DESC_SEC0003 ${LANG_ENGLISH} "Lets other Dabn Coin nodes connect (port 24200) and lets PCs on your own network mine through DBNC Miner (ports 3333 and 8420)."
+!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
+    !insertmacro MUI_DESCRIPTION_TEXT ${SEC0000} $(DESC_SEC0000)
+    !insertmacro MUI_DESCRIPTION_TEXT ${SEC0002} $(DESC_SEC0002)
+    !insertmacro MUI_DESCRIPTION_TEXT ${SEC0003} $(DESC_SEC0003)
+!insertmacro MUI_FUNCTION_DESCRIPTION_END
+
 Section -post SEC0001
     WriteRegStr HKCU "${REGKEY}" Path $INSTDIR
     SetOutPath $INSTDIR
@@ -99,6 +146,10 @@ Section -post SEC0001
     CreateShortcut "$SMPROGRAMS\$StartMenuGroup\@CLIENT_NAME@ (testnet).lnk" "$INSTDIR\@BITCOIN_GUI_NAME@@EXEEXT@" "-testnet" "$INSTDIR\@BITCOIN_GUI_NAME@@EXEEXT@" 1
     CreateShortcut "$SMPROGRAMS\$StartMenuGroup\Uninstall $(^Name).lnk" $INSTDIR\uninstall.exe
     CreateShortcut "$DESKTOP\$(^Name).lnk" $INSTDIR\@BITCOIN_GUI_NAME@@EXEEXT@
+    ${If} ${SectionIsSelected} ${SEC0002}
+        CreateShortcut "$SMPROGRAMS\$StartMenuGroup\DBNC Miner.lnk" "$INSTDIR\DBNC Miner\DBNC Miner.exe"
+        CreateShortcut "$DESKTOP\DBNC Miner.lnk" "$INSTDIR\DBNC Miner\DBNC Miner.exe"
+    ${EndIf}
     !insertmacro MUI_STARTMENU_WRITE_END
     WriteRegStr HKCU "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$(^Name)" DisplayName "$(^Name)"
     WriteRegStr HKCU "SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\$(^Name)" DisplayVersion "@CLIENT_VERSION_STRING@"
@@ -137,6 +188,23 @@ Section /o -un.Main UNSEC0000
     RMDir /r /REBOOTOK $INSTDIR\share
     RMDir /r /REBOOTOK $INSTDIR\daemon
     DeleteRegValue HKCU "${REGKEY}\Components" Main
+SectionEnd
+
+Section /o -un.Miner UNSEC0002
+    RMDir /r /REBOOTOK "$INSTDIR\DBNC Miner"
+    Delete /REBOOTOK "$SMPROGRAMS\$StartMenuGroup\DBNC Miner.lnk"
+    Delete /REBOOTOK "$DESKTOP\DBNC Miner.lnk"
+    DeleteRegValue HKCU "${REGKEY}\Components" Miner
+SectionEnd
+
+Section /o -un.Firewall UNSEC0003
+    nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${FW_NODE_RULE}"'
+    Pop $0
+    nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${FW_WALLET_RULE}"'
+    Pop $0
+    nsExec::Exec '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${FW_MINER_RULE}"'
+    Pop $0
+    DeleteRegValue HKCU "${REGKEY}\Components" Firewall
 SectionEnd
 
 Section -un.post UNSEC0001
@@ -180,4 +248,6 @@ Function un.onInit
     ReadRegStr $INSTDIR HKCU "${REGKEY}" Path
     !insertmacro MUI_STARTMENU_GETFOLDER Application $StartMenuGroup
     !insertmacro SELECT_UNSECTION Main ${UNSEC0000}
+    !insertmacro SELECT_UNSECTION Miner ${UNSEC0002}
+    !insertmacro SELECT_UNSECTION Firewall ${UNSEC0003}
 FunctionEnd

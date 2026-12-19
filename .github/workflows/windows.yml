@@ -1,5 +1,5 @@
 # Builds the Dabn Coin programs for Windows PCs (64-bit) and the Windows installer:
-#   dabncoin-win64-setup.exe   installer for the wallet and node
+#   dabncoin-win64-setup.exe   installer for the wallet, the node and DBNC Miner
 #   dabncoin-qt.exe            the wallet with a window (what most people use)
 #   dabncoind.exe              the node without a window (servers, mining gateways)
 #   dabncoin-cli.exe, dabncoin-wallet.exe, dabncoin-tx.exe, dabncoin-util.exe
@@ -27,8 +27,48 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  miner:
+    name: DBNC Miner.exe
+    runs-on: windows-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Build DBNC Miner.exe
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade "pyinstaller>=6.10,<7"
+          # The gateway is loaded from its own files at run time, so list the modules it needs.
+          $hidden = "argparse","asyncio","base64","collections","concurrent.futures","ctypes","ctypes.util",
+                    "hashlib","io","json","secrets","struct","urllib.error","urllib.request","zipfile"
+          $hiddenArgs = $hidden | ForEach-Object { "--hidden-import=$_" }
+          pyinstaller --noconfirm --windowed --name "DBNC Miner" `
+            --icon share/pixmaps/dabncoin.ico `
+            --add-data "mining/gateway/dbnc-gateway.py;gateway" `
+            --add-data "mining/gateway/dbncpow.py;gateway" `
+            --add-data "mining/gateway/web;gateway/web" `
+            --add-data "share/pixmaps/dabncoin64.png;." `
+            --add-data "share/pixmaps/dabncoin.ico;." `
+            @hiddenArgs `
+            mining/launcher/dbnc_miner.py
+          Copy-Item mining/launcher/README.txt "dist/DBNC Miner/README.txt"
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbnc-miner-exe
+          path: dist/DBNC Miner
+          if-no-files-found: error
+          retention-days: 7
+
   windows:
     name: Windows x64
+    needs: miner
     runs-on: ubuntu-24.04
     timeout-minutes: 300
     env:
@@ -67,8 +107,11 @@ jobs:
       - name: Build
         run: cmake --build build -j"$(nproc)"
 
-      - name: Make the installer
-        run: cmake --build build --target deploy
+      - name: Get DBNC Miner
+        uses: actions/download-artifact@v4
+        with:
+          name: dbnc-miner-exe
+          path: build-miner/DBNC Miner
 
       - name: Build randomx.dll for the mining gateway
         run: |
@@ -77,6 +120,10 @@ jobs:
             -DCMAKE_C_COMPILER=x86_64-w64-mingw32-gcc-posix -DCMAKE_CXX_COMPILER=x86_64-w64-mingw32-g++-posix \
             -DBUILD_SHARED_LIBS=ON -DARCH=default -DCMAKE_BUILD_TYPE=Release -DCMAKE_SHARED_LINKER_FLAGS=-static
           cmake --build build-randomx --target randomx -j"$(nproc)"
+          cp build-randomx/librandomx.dll "build-miner/DBNC Miner/_internal/gateway/randomx.dll"
+
+      - name: Make the installer (wallet, node and DBNC Miner)
+        run: cmake --build build --target deploy
 
       - name: Collect the files
         run: |
@@ -89,6 +136,7 @@ jobs:
           cp mining/windows/* "$out/mining/"
           cp -r mining/gateway/*.py mining/gateway/web "$out/mining/gateway/"
           cp build-randomx/librandomx.dll "$out/mining/gateway/randomx.dll"
+          cp -r "build-miner/DBNC Miner" "$out/"
           (cd dist && sha256sum dabncoin-win64-setup.exe dabncoin-windows-x64/*.exe dabncoin-windows-x64/mining/gateway/randomx.dll > SHA256SUMS.txt)
           cat dist/SHA256SUMS.txt
 

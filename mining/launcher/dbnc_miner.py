@@ -54,6 +54,16 @@ NETWORKS = {
 STRATUM_PORT = 3333
 WEB_PORT = 8420
 
+# XMRig is not shipped inside the Dabn Coin installer (Windows Security blocks installers that
+# contain a miner). DBNC Miner downloads the official release when it is first needed and only
+# uses it if its files match these checksums.
+XMRIG_VERSION = "6.27.0"
+XMRIG_URL = f"https://github.com/xmrig/xmrig/releases/download/v{XMRIG_VERSION}/xmrig-{XMRIG_VERSION}-windows-x64.zip"
+XMRIG_SHA256 = {
+    "xmrig.exe": "b4cb89df0aaa03aea57a4d91359c6a2ce6034b9ecc0c8d36f381e79d9b2b435c",
+    "WinRing0x64.sys": "11bd2c9f9e2397c9a16e0990e4ed2cf0679498fe0fd418a3dfdac60b5c160ee5",
+}
+
 # Dabns Domain colours (the same as the gateway dashboard).
 BG, PANEL, EDGE, TEXT, BRIGHT, MUTED, GOLD, BAD, GOOD = (
     "#1e1a14", "#2b251c", "#6b5e4a", "#d8c8a8", "#f3e6c8", "#9a8d75", "#ffcf3f", "#ff9a7a", "#b5d98a")
@@ -117,7 +127,7 @@ def install_dir():
 def find_node(setting: str) -> Path | None:
     exe = "dabncoind.exe" if WINDOWS else "dabncoind"
     candidates = [Path(setting)] if setting else []
-    candidates += [APP_DIR / "node" / exe, APP_DIR / exe]
+    candidates += [APP_DIR / "node" / exe, APP_DIR / exe, APP_DIR.parent / "daemon" / exe]
     inst = install_dir()
     if inst:
         candidates += [inst / "daemon" / exe, inst / exe]
@@ -127,17 +137,50 @@ def find_node(setting: str) -> Path | None:
 
 
 def find_wallet() -> Path | None:
-    inst = install_dir()
-    if inst and (inst / "dabncoin-qt.exe").is_file():
-        return inst / "dabncoin-qt.exe"
+    for folder in (install_dir(), APP_DIR.parent):
+        if folder and (folder / "dabncoin-qt.exe").is_file():
+            return folder / "dabncoin-qt.exe"
     return None
 
 
 def find_xmrig(setting: str) -> Path | None:
     exe = "xmrig.exe" if WINDOWS else "xmrig"
     candidates = [Path(setting)] if setting else []
-    candidates += [APP_DIR / "xmrig" / exe, APP_DIR / exe]
+    candidates += [APP_DIR / "xmrig" / exe, APP_DIR / exe, settings_dir() / "xmrig" / exe]
     return next((c for c in candidates if c.is_file()), None)
+
+
+def download_xmrig() -> Path:
+    """Downloads the official XMRig for Windows, checks its files and puts them next to the settings."""
+    import hashlib
+    import io
+    import zipfile
+    dest = settings_dir() / "xmrig"
+    dest.mkdir(parents=True, exist_ok=True)
+    req = urllib.request.Request(XMRIG_URL, headers={"User-Agent": f"DBNC-Miner/{VERSION}"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            data = r.read()
+    except (urllib.error.URLError, OSError) as e:
+        raise RuntimeError(f"Could not download XMRig: {getattr(e, 'reason', e)}")
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for name, digest in XMRIG_SHA256.items():
+            member = next((n for n in z.namelist() if n == name or n.endswith("/" + name)), None)
+            if member is None:
+                raise RuntimeError(f"{name} is missing from the XMRig download.")
+            blob = z.read(member)
+            if hashlib.sha256(blob).hexdigest() != digest:
+                raise RuntimeError(f"{name} in the XMRig download does not match its known checksum, so it was not used.")
+            try:
+                (dest / name).write_bytes(blob)
+            except OSError as e:
+                raise RuntimeError(f"Could not save {name} ({e}). Windows Security may have blocked it.")
+    time.sleep(2)
+    exe = dest / "xmrig.exe"
+    if not exe.is_file():
+        raise RuntimeError("Windows Security removed xmrig.exe right after the download. Allow it in Windows Security > "
+                           "Virus & threat protection > Protection history, or press \"Choose xmrig.exe…\".")
+    return exe
 
 
 def gateway_dir() -> Path:
@@ -501,7 +544,8 @@ class Runner:
         exe = find_xmrig(self.s["xmrig"])
         if exe is None:
             raise RuntimeError("xmrig.exe is missing. Windows Security may have removed it: open Windows Security > "
-                               "Protection history and allow it, or choose an xmrig.exe in Settings.")
+                               "Protection history and allow it, press Start to download it again, or press "
+                               "\"Choose xmrig.exe…\".")
         config = {
             "autosave": False,
             "background": False,
@@ -802,6 +846,9 @@ class App:
                 messagebox.showinfo(APP_NAME, "Enter your DBNC address first. In the Dabn Coin wallet: Receive > "
                                               "Create new receiving address, then Copy Address.")
                 return
+            if find_xmrig(self.s["xmrig"]) is None:
+                self.get_xmrig()
+                return
             self.runner.start()
         elif self.runner.state in ("running", "starting"):
             self.runner.stop()
@@ -828,6 +875,27 @@ class App:
         def work():
             ok = allow_in_firewall(find_node(self.s["node"]), find_wallet())
             self.events.put(("firewall", ok, True))
+        threading.Thread(target=work, daemon=True).start()
+
+    def get_xmrig(self):
+        if not messagebox.askyesno(
+                APP_NAME, f"DBNC Miner uses XMRig, a free open-source miner, for the hashing.\n\n"
+                          f"Download the official XMRig {XMRIG_VERSION} from github.com/xmrig now? About 4 MB; its files "
+                          "are checked against known checksums before use.\n\nWindows Security may block it as a "
+                          "\"potentially unwanted\" app; the README explains how to allow it.\n\nTo use an XMRig you "
+                          "already have, press No, then \"Choose xmrig.exe…\"."):
+            return
+        self.go.configure(text="Getting XMRig…", state="disabled")
+
+        def work():
+            try:
+                path = download_xmrig()
+                log.info("XMRig %s saved to %s", XMRIG_VERSION, path)
+                self.events.put(("xmrig_ready",))
+            except Exception as e:  # noqa: BLE001
+                log.error("%s", e)
+                self.events.put(("error", str(e)))
+                self.events.put(("state",))
         threading.Thread(target=work, daemon=True).start()
 
     def check_firewall(self):
@@ -897,6 +965,10 @@ class App:
                         ("Windows Firewall: not changed." if asked else
                          "Windows Firewall: not set up (only needed for other PCs or a public node)."),
                         fg=GOOD if ok else MUTED)
+                elif kind == "xmrig_ready":
+                    if self.runner.state == "stopped" and not self.closing:
+                        self.runner.start()
+                        self.refresh_button()
                 elif kind == "quit":
                     self.root.destroy()
                     return
