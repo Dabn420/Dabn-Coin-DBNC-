@@ -50,6 +50,27 @@ The programs in the installer:
 If the PC breaks and you have no backup, or you forget the passphrase, the coins are gone for good.
 Nobody, including the Dabn Coin developers, can get them back.
 
+## Mining DBNC the easy way: DBNC Miner
+
+**DBNC Miner** is one program that runs everything mining needs: the Dabn Coin node, the mining
+gateway and XMRig. Download `DBNC-Miner-win64.zip` (from the **DBNC Miner build** workflow or a
+release), unzip it anywhere, and open `DBNC Miner.exe`:
+
+1. Paste your `dbnc1…` address under **Rewards go to** (wallet: **Receive > Create new receiving address**).
+2. Press **Start mining**. It uses the wallet's node if the wallet is open with `server=1` in
+   `dabncoin.conf`, and otherwise starts the node itself, hidden. Press **Stop mining** or close the
+   window to stop everything.
+3. Optional: **Allow in Windows Firewall** adds the rules other PCs need (ports 3333 and 8420 from your
+   own network, port 24200 for Dabn Coin peers); Windows asks for permission. Then tick **Let other PCs
+   on my network mine here** and point their XMRig at this PC's address, port 3333.
+
+Windows Security removes or blocks `xmrig.exe` as "potentially unwanted" on most PCs. Allow it in
+**Windows Security > Virus & threat protection > Protection history**, or press **Choose xmrig.exe…**
+and pick an XMRig that Windows already allows. Settings and the log (`DBNC Miner.log`) are kept next
+to the program.
+
+The rest of this section explains how to run the same parts by hand.
+
 ## Mining DBNC with XMRig
 
 DBNC uses RandomX, the same algorithm as XMRig's `rx/0`. Processors (CPUs) mine it best. Graphics
