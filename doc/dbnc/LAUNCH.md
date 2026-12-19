@@ -98,3 +98,15 @@ else: a fair launch means nobody, including you, mines before the announcement.
 - Keep a copy of every release you publish, and announce upgrades well before they are needed.
 - Check with someone who knows the rules where you live before selling DBNC or presenting it as
   an investment.
+
+## Publishing a release
+
+1. Raise the version in `CMakeLists.txt` (`CLIENT_VERSION_*`) and write the notes in
+   `doc/dbnc/release-notes/v<version>.md`.
+2. Run **Actions → Windows build → Run workflow** and wait for it to finish (about 35 minutes).
+3. Run **Actions → Publish release → Run workflow**. It takes the newest successful Windows build,
+   reads its version, and creates the release `v<version>` at the commit that was built, with the
+   installer, the zip and `SHA256SUMS.txt`. The website's download buttons point at the newest
+   release.
+4. If there is a new DBNC Node APK, edit the release and drag `DBNC-Node.apk` onto it.
+
