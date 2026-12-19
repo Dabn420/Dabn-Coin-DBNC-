@@ -518,9 +518,17 @@ class Runner:
         cfg = settings_dir() / "xmrig-dbnc.json"
         cfg.write_text(json.dumps(config, indent=2), encoding="utf8")
         log.info("Starting XMRig (%d%% of the processor)...", int(self.s["cpu_percent"]))
-        self.xmrig = subprocess.Popen([str(exe), "-c", str(cfg), "--no-color"], cwd=str(exe.parent),
-                                      stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                      creationflags=CREATE_NO_WINDOW if WINDOWS else 0)
+        try:
+            self.xmrig = subprocess.Popen([str(exe), "-c", str(cfg), "--no-color"], cwd=str(exe.parent),
+                                          stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                          creationflags=CREATE_NO_WINDOW if WINDOWS else 0)
+        except OSError as e:
+            if getattr(e, "winerror", None) == 225 or "virus" in str(e).lower():
+                raise RuntimeError(
+                    f"Windows Security blocked {exe} (it treats every cryptocurrency miner as potentially unwanted).\n\n"
+                    "Either allow it in Windows Security > Virus & threat protection > Protection history, or press "
+                    "\"Choose xmrig.exe…\" and pick an XMRig that Windows already allows.") from e
+            raise
         self.job.add(self.xmrig)
         threading.Thread(target=self._read_xmrig, args=(self.xmrig,), name="xmrig-output", daemon=True).start()
 
@@ -688,7 +696,8 @@ class App:
         r = self.root
         r.title(f"{APP_NAME} - Dabns Domain")
         r.configure(bg=BG)
-        r.minsize(760, 640)
+        r.minsize(760, 560)
+        small = r.winfo_screenheight() < 900
         for icon in (RES_DIR / "dabncoin.ico", APP_DIR / "dabncoin.ico"):
             if WINDOWS and icon.exists():
                 try:
@@ -697,7 +706,7 @@ class App:
                     pass
                 break
 
-        top = tk.Frame(r, bg=BG, padx=16, pady=12)
+        top = tk.Frame(r, bg=BG, padx=16, pady=8 if small else 12)
         top.pack(fill="x")
         for png in (RES_DIR / "dabncoin64.png", APP_DIR / "dabncoin64.png",
                     APP_DIR.parent.parent / "share" / "pixmaps" / "dabncoin64.png"):
@@ -713,7 +722,7 @@ class App:
         self.go = self.button(top, "Start mining", self.toggle, big=True)
         self.go.pack(side="right")
 
-        self.banner = tk.Label(r, text="", bg=BG, fg=BG, font=(SERIF, 16, "bold"), pady=4)
+        self.banner = tk.Label(r, text="", bg=BG, fg=BG, font=(SERIF, 14 if small else 16, "bold"), pady=2)
         self.banner.pack(fill="x", padx=16)
 
         tiles = tk.Frame(r, bg=BG, padx=10)
@@ -770,7 +779,7 @@ class App:
         logp.grid_columnconfigure(0, weight=1)
         logp.grid_rowconfigure(0, weight=1)
         lp = self.panel(logp, "Log", row=0, column=0)
-        self.log = tk.Text(lp, bg=BG, fg=MUTED, font=(MONO, 9), height=10, relief="flat", wrap="word",
+        self.log = tk.Text(lp, bg=BG, fg=MUTED, font=(MONO, 9), height=6 if small else 10, relief="flat", wrap="word",
                            state="disabled", insertbackground=GOLD)
         self.log.pack(fill="both", expand=True, pady=(6, 0))
         self.log.tag_configure("err", foreground=BAD)
@@ -933,15 +942,18 @@ class App:
             found = gw["gateway"]["blocks_found"]
             self.t_blocks.configure(text=f"{found:,}")
             rewards = gw["gateway"].get("rewards_found", found * 4.2)
-            self.h_blocks.configure(text=f"{rewards:,.1f} DBNC · {self.runner.session_blocks} this session")
+            self.h_blocks.configure(text=f"{rewards:,.1f} DBNC · {self.runner.session_blocks} now")
             n = gw["network"]
             diff = n.get("difficulty") or 0
             nh = max(n.get("hashrate") or 0, gw["gateway"]["hashrate"] or 0)
             self.t_net.configure(text=fmt_rate(nh))
-            self.h_net.configure(text=f"difficulty {diff:,.0f} · {n['supply']:,.1f} DBNC mined")
+            self.h_net.configure(text=f"difficulty {diff:,.0f}")
         elif chain:
             self.t_net.configure(text=f"block {chain['blocks']:,}")
             self.h_net.configure(text=f"difficulty {chain.get('difficulty', 0):,.0f}")
+        else:
+            self.t_net.configure(text="–")
+            self.h_net.configure(text="")
         self.refresh_button()
 
 
