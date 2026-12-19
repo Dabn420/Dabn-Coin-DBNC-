@@ -34,3 +34,11 @@ mining/gateway/librandomx.so
 mining/gateway/*.dll
 mining/gateway/gateway-*.json
 __pycache__/
+
+# DBNC Miner: local settings, logs and Python caches
+mining/launcher/__pycache__/
+mining/gateway/__pycache__/
+mining/launcher/DBNC Miner settings.json
+mining/launcher/*.log
+mining/launcher/xmrig-dbnc.json
+mining/launcher/gateway-*.json

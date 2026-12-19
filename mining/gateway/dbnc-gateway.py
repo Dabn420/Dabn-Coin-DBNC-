@@ -481,7 +481,9 @@ class Gateway:
         self.tip = None
         self.addresses = {}
         self.mining_info = {}
-        self.blocks = []
+        self.blocks = []        # the latest 200 blocks found through this gateway
+        self.found_total = 0    # every block ever found through it, and their rewards
+        self.reward_total = 0.0
         self.started = time.time()
         self.loop = None
         self.randomx = None
@@ -491,7 +493,10 @@ class Gateway:
         if self.state_file and os.path.exists(self.state_file):
             try:
                 with open(self.state_file, encoding="utf8") as f:
-                    self.blocks = json.load(f).get("blocks", [])
+                    state = json.load(f)
+                self.blocks = state.get("blocks", [])
+                self.found_total = int(state.get("found", len(self.blocks)))
+                self.reward_total = float(state.get("rewards", sum(b.get("reward", 0) for b in self.blocks)))
             except (OSError, ValueError):
                 log.warning("could not read %s", self.state_file)
         if not args.no_verify:
@@ -573,6 +578,8 @@ class Gateway:
             self.blocks.insert(0, {"height": height, "hash": block_hash, "address": session.address,
                                    "worker": session.worker, "time": int(time.time()), "reward": reward})
             del self.blocks[200:]
+            self.found_total += 1
+            self.reward_total += reward
             self.save_state()
         else:
             log.warning("block at height %d rejected by node: %s", height, result)
@@ -583,7 +590,7 @@ class Gateway:
             return
         tmp = self.state_file + ".tmp"
         with open(tmp, "w", encoding="utf8") as f:
-            json.dump({"blocks": self.blocks}, f)
+            json.dump({"found": self.found_total, "rewards": round(self.reward_total, 8), "blocks": self.blocks}, f)
         os.replace(tmp, self.state_file)
 
     # -- dashboard ----------------------------------------------------------------------------
@@ -631,7 +638,8 @@ class Gateway:
                 "miners": len(miners),
                 "workers": sum(len(m["workers"]) for m in miners.values()),
                 "hashrate": sum(m["hashrate"] for m in miners.values()),
-                "blocks_found": len(self.blocks),
+                "blocks_found": self.found_total,
+                "rewards_found": round(self.reward_total, 8),
                 "uptime": time.time() - self.started,
                 "verifying_shares": self.randomx is not None,
                 "template_age": (time.time() - t.created) if t else None,
