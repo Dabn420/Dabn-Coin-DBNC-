@@ -6,6 +6,7 @@
 #ifndef BITCOIN_CONSENSUS_PARAMS_H
 #define BITCOIN_CONSENSUS_PARAMS_H
 
+#include <consensus/amount.h>
 #include <script/verify_flags.h>
 #include <uint256.h>
 
@@ -87,7 +88,11 @@ struct BIP9Deployment {
  */
 struct Params {
     uint256 hashGenesisBlock;
+    /** Block reward before any halving. */
+    CAmount nInitialSubsidy{50 * COIN};
     int nSubsidyHalvingInterval;
+    /** First height that pays no block reward. 0 means the reward only ends by halving (Bitcoin's rule). */
+    int nSubsidyEndHeight{0};
     /**
      * Hashes of blocks that
      * - are known to be consensus valid, and

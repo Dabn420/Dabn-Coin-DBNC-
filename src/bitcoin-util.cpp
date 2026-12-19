@@ -170,6 +170,8 @@ static int GetChainParams(const std::vector<std::string>& args, std::string& str
     result.pushKV("test_chain", params.IsTestChain());
     result.pushKV("genesis", consensus.hashGenesisBlock.GetHex());
     result.pushKV("subsidy_halving_interval", consensus.nSubsidyHalvingInterval);
+    result.pushKV("initial_subsidy", ValueFromAmount(consensus.nInitialSubsidy));
+    result.pushKV("subsidy_end_height", consensus.nSubsidyEndHeight);
 
     if (consensus.signet_blocks) {
         UniValue signet{UniValue::VOBJ};

@@ -84,13 +84,18 @@ function render(s) {
   $("gwhash").textContent = fmtHashrate(g.hashrate);
   $("found").textContent = g.blocks_found + (g.blocks_found === 1 ? " block found here" : " blocks found here");
 
-  const done = n.halving_interval - n.blocks_to_halving;
-  $("halvingfill").style.width = (100 * done / n.halving_interval).toFixed(2) + "%";
-  const days = n.blocks_to_halving * 2 / 60 / 24;
-  $("halvingtext").textContent = `Block ${n.next_halving.toLocaleString()}: the reward halves to ${(n.reward / 2).toLocaleString()} DBNC in ` +
-    `${n.blocks_to_halving.toLocaleString()} blocks (about ${days >= 2 ? Math.round(days) + " days" : Math.round(days * 24) + " hours"}).`;
-  $("supplytext").textContent = `Mined so far: ${fmtCoins(n.supply, 0)} of ${fmtCoins(n.max_supply, 0)} ever ` +
-    `(${(100 * n.supply / n.max_supply).toFixed(4)}%).`;
+  $("supplyfill").style.width = Math.max(0.5, 100 * n.supply / n.max_supply).toFixed(2) + "%";
+  $("supplytext").textContent = `Mined so far: ${fmtCoins(n.supply, 2)} of ${fmtCoins(n.max_supply, 0)} ever ` +
+    `(${(100 * n.supply / n.max_supply).toFixed(6)}%).`;
+  if (n.next_change) {
+    const days = n.blocks_to_change * 2 / 60 / 24;
+    const when = days >= 730 ? Math.round(days / 365) + " years" : days >= 2 ? Math.round(days) + " days" : Math.round(days * 24) + " hours";
+    const what = n.next_reward > 0 ? `the reward halves to ${n.next_reward.toLocaleString()} DBNC` : "the block reward ends (no new DBNC after that)";
+    $("scheduletext").textContent = `Every block pays ${n.reward.toLocaleString()} DBNC. At block ${n.next_change.toLocaleString()} ${what}, ` +
+      `in ${n.blocks_to_change.toLocaleString()} blocks (about ${when}).`;
+  } else {
+    $("scheduletext").textContent = "Every DBNC has been mined; miners now earn the fees.";
+  }
 
   const mine = $("addr").value.trim();
   const minerRows = s.miners.map((m) => {

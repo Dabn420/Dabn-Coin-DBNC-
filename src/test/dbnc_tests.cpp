@@ -27,40 +27,58 @@
 #include <algorithm>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <span>
 #include <string>
 #include <vector>
 
 BOOST_FIXTURE_TEST_SUITE(dbnc_tests, BasicTestingSetup)
 
-static constexpr int HALVING_INTERVAL{525'600};
+static constexpr CAmount BLOCK_REWARD{420'000'000}; // 4.2 DBNC
+static constexpr int REWARD_END_HEIGHT{100'100'000};
+
+static void CheckSupplySchedule(const Consensus::Params& params)
+{
+    BOOST_CHECK_EQUAL(params.nPowTargetSpacing, 2 * 60);
+    BOOST_CHECK_EQUAL(params.nInitialSubsidy, BLOCK_REWARD);
+    BOOST_CHECK_EQUAL(params.nSubsidyEndHeight, REWARD_END_HEIGHT);
+
+    // 4.2 DBNC for every block, with no halvings, until the reward ends.
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(0, params), BLOCK_REWARD);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(1, params), BLOCK_REWARD);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(525'600, params), BLOCK_REWARD);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(50'050'000, params), BLOCK_REWARD);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(REWARD_END_HEIGHT - 1, params), BLOCK_REWARD);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(REWARD_END_HEIGHT, params), 0);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(REWARD_END_HEIGHT + 1, params), 0);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(std::numeric_limits<int>::max(), params), 0);
+
+    // Every coin that can ever be mined, genesis included: exactly 420,420,000 DBNC.
+    CAmount total{0};
+    for (int height{0}; height < REWARD_END_HEIGHT + 1'001'000; height += 1'001) {
+        total += GetBlockSubsidy(height, params) * 1'001;
+    }
+    BOOST_CHECK_EQUAL(total, CAmount{420'420'000} * COIN);
+    BOOST_CHECK_EQUAL(total, MAX_MONEY);
+}
 
 BOOST_AUTO_TEST_CASE(supply_schedule)
 {
-    const auto params{CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus()};
-    BOOST_CHECK_EQUAL(params.nSubsidyHalvingInterval, HALVING_INTERVAL);
-    BOOST_CHECK_EQUAL(params.nPowTargetSpacing, 2 * 60);
+    CheckSupplySchedule(CreateChainParams(*m_node.args, ChainType::MAIN)->GetConsensus());
+    CheckSupplySchedule(CreateChainParams(*m_node.args, ChainType::TESTNET)->GetConsensus());
 
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(0, params), 50 * COIN);
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(1, params), 50 * COIN);
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(HALVING_INTERVAL - 1, params), 50 * COIN);
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(HALVING_INTERVAL, params), 25 * COIN);
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(2 * HALVING_INTERVAL, params), CAmount{1'250'000'000});
-    BOOST_CHECK_EQUAL(GetBlockSubsidy(64 * HALVING_INTERVAL, params), 0);
-
-    // Every coin that can ever be mined, genesis included.
-    CAmount total{0};
-    for (int era{0}; era < 64; ++era) {
-        total += GetBlockSubsidy(era * HALVING_INTERVAL, params) * HALVING_INTERVAL;
-    }
-    BOOST_CHECK_EQUAL(total, CAmount{5'255'999'994'218'400}); // 52,559,999.942184 DBNC
-    BOOST_CHECK_EQUAL(MAX_MONEY, CAmount{52'560'000} * COIN);
-    BOOST_CHECK(total <= MAX_MONEY);
+    BOOST_CHECK_EQUAL(MAX_MONEY, CAmount{420'420'000} * COIN);
     BOOST_CHECK(MoneyRange(MAX_MONEY));
     BOOST_CHECK(!MoneyRange(MAX_MONEY + 1));
+
+    // Regtest keeps Bitcoin's 50 DBNC halving every 150 blocks, which the inherited tests expect.
+    const auto regtest{CreateChainParams(*m_node.args, ChainType::REGTEST)->GetConsensus()};
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(0, regtest), 50 * COIN);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(150, regtest), 25 * COIN);
+    BOOST_CHECK_EQUAL(GetBlockSubsidy(64 * 150, regtest), 0);
 }
 
-static void CheckGenesis(const ArgsManager& args, ChainType chain, const uint256& expected_hash)
+static void CheckGenesis(const ArgsManager& args, ChainType chain, const uint256& expected_hash, CAmount reward)
 {
     const auto chainparams{CreateChainParams(args, chain)};
     const CBlock& genesis{chainparams->GenesisBlock()};
@@ -69,7 +87,7 @@ static void CheckGenesis(const ArgsManager& args, ChainType chain, const uint256
     BOOST_CHECK_EQUAL(genesis.nTime, 1797638400U); // 2026-12-19 00:00:00 UTC
     BOOST_REQUIRE_EQUAL(genesis.vtx.size(), 1U);
     BOOST_REQUIRE_EQUAL(genesis.vtx[0]->vout.size(), 1U);
-    BOOST_CHECK_EQUAL(genesis.vtx[0]->vout[0].nValue, 50 * COIN);
+    BOOST_CHECK_EQUAL(genesis.vtx[0]->vout[0].nValue, reward);
     // The genesis reward goes to OP_RETURN, so nobody holds a premine.
     BOOST_CHECK(genesis.vtx[0]->vout[0].scriptPubKey.IsUnspendable());
     BOOST_CHECK(CheckProofOfWork(genesis, chainparams->GetConsensus(), /*use_cache=*/false));
@@ -77,9 +95,9 @@ static void CheckGenesis(const ArgsManager& args, ChainType chain, const uint256
 
 BOOST_AUTO_TEST_CASE(genesis_blocks)
 {
-    CheckGenesis(*m_node.args, ChainType::MAIN, uint256{"c10cae5463f6572423c5ef9ce4a46f97f720eaf24741a489876dce9221b02fcd"});
-    CheckGenesis(*m_node.args, ChainType::TESTNET, uint256{"c5bb0b36f00977b3feda12644f3308a8b27550eb26c93b2111e47fab3a9b409c"});
-    CheckGenesis(*m_node.args, ChainType::REGTEST, uint256{"bb2b4211409596674dd9c4ebda3b01bca58b30f0bca18bdff4e5ec76e215662b"});
+    CheckGenesis(*m_node.args, ChainType::MAIN, uint256{"8949d8010f20ad173e9dd0d6b1f3e88ba80a048395af68cae9e35e43668e5145"}, BLOCK_REWARD);
+    CheckGenesis(*m_node.args, ChainType::TESTNET, uint256{"c12381c8c264e89731eab5d24c87a0236b20b28bd8c7b9ee1fda5771788f2a4c"}, BLOCK_REWARD);
+    CheckGenesis(*m_node.args, ChainType::REGTEST, uint256{"bb2b4211409596674dd9c4ebda3b01bca58b30f0bca18bdff4e5ec76e215662b"}, 50 * COIN);
 }
 
 BOOST_AUTO_TEST_CASE(network_identity)

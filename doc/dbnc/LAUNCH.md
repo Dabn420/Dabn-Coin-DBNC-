@@ -7,13 +7,12 @@ be changed once people are mining, without every node upgrading at the same time
 
 These are set now (see [TECHNICAL.md](TECHNICAL.md)):
 
-- 2-minute blocks, 50 DBNC reward, halving every 525,600 blocks, at most 52,560,000 DBNC.
+- 2-minute blocks, 4.2 DBNC for every block found, no halvings, at most 420,420,000 DBNC
+  (the reward ends at block 100,100,000, about 381 years after launch). Decided December 2026.
 - RandomX (`rx/0`) proof of work, LWMA difficulty over 90 blocks.
 - No premine: the genesis reward is unspendable.
 
-Decide now if you want something else, for example a small permanent "tail" reward after the
-halvings (like Dogecoin or Monero) instead of a hard cap. It is a small code change before launch
-and a hard fork after it.
+Changing any of these after people start mining is a hard fork.
 
 ## 2. Run a public testnet first
 

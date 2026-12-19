@@ -1832,13 +1832,17 @@ PackageMempoolAcceptResult ProcessNewPackage(Chainstate& active_chainstate, CTxM
 
 CAmount GetBlockSubsidy(int nHeight, const Consensus::Params& consensusParams)
 {
+    // Dabn Coin (main and testnet): 4.2 DBNC per block until block 100,100,000, then no new coins.
+    // 4.2 * 100,100,000 = 420,420,000 DBNC in total, over about 381 years of 2-minute blocks.
+    if (consensusParams.nSubsidyEndHeight > 0 && nHeight >= consensusParams.nSubsidyEndHeight)
+        return 0;
+
     int halvings = nHeight / consensusParams.nSubsidyHalvingInterval;
     // Force block reward to zero when right shift is undefined.
     if (halvings >= 64)
         return 0;
 
-    CAmount nSubsidy = 50 * COIN;
-    // Subsidy is cut in half every 525,600 blocks, which is about every 2 years at 2-minute blocks.
+    CAmount nSubsidy = consensusParams.nInitialSubsidy;
     nSubsidy >>= halvings;
     return nSubsidy;
 }

@@ -38,13 +38,13 @@ using namespace util::hex_literals;
 // Dabn Coin genesis block values, written by contrib/dbnc/genesis.py.
 static constexpr uint32_t DBNC_GENESIS_TIME{1797638400}; // 2026-12-19 00:00:00 UTC
 static constexpr const char* DBNC_MAIN_GENESIS_MESSAGE{"Dabn Coin DBNC 19/Dec/2026 fair launch: no premine, mined by the public"};
-static constexpr uint32_t DBNC_MAIN_GENESIS_NONCE{140};
-static constexpr std::string_view DBNC_MAIN_GENESIS_HASH{"c10cae5463f6572423c5ef9ce4a46f97f720eaf24741a489876dce9221b02fcd"};
-static constexpr std::string_view DBNC_MAIN_GENESIS_MERKLE{"02780819852b8048567199e95fa62a1c3b51e9e5cf1188dda42981f4b984c66b"};
+static constexpr uint32_t DBNC_MAIN_GENESIS_NONCE{34244};
+static constexpr std::string_view DBNC_MAIN_GENESIS_HASH{"8949d8010f20ad173e9dd0d6b1f3e88ba80a048395af68cae9e35e43668e5145"};
+static constexpr std::string_view DBNC_MAIN_GENESIS_MERKLE{"67a00dd090db60be81d238a87bccbc4b7817d791550ae6deb573ec8e978b458d"};
 static constexpr const char* DBNC_TEST_GENESIS_MESSAGE{"Dabn Coin DBNC testnet 19/Dec/2026"};
-static constexpr uint32_t DBNC_TEST_GENESIS_NONCE{37490};
-static constexpr std::string_view DBNC_TEST_GENESIS_HASH{"c5bb0b36f00977b3feda12644f3308a8b27550eb26c93b2111e47fab3a9b409c"};
-static constexpr std::string_view DBNC_TEST_GENESIS_MERKLE{"72ca5c6ca8ce4d2cbe9c87554251ff415b45e02d70fb80520a83849826cc5008"};
+static constexpr uint32_t DBNC_TEST_GENESIS_NONCE{103755};
+static constexpr std::string_view DBNC_TEST_GENESIS_HASH{"c12381c8c264e89731eab5d24c87a0236b20b28bd8c7b9ee1fda5771788f2a4c"};
+static constexpr std::string_view DBNC_TEST_GENESIS_MERKLE{"9048aff47a1df66660eaf4f1a65ac09e9478517e8a189212e797d6fd9cfb570b"};
 static constexpr const char* DBNC_REGTEST_GENESIS_MESSAGE{"Dabn Coin DBNC regtest"};
 static constexpr uint32_t DBNC_REGTEST_GENESIS_NONCE{1};
 static constexpr std::string_view DBNC_REGTEST_GENESIS_HASH{"bb2b4211409596674dd9c4ebda3b01bca58b30f0bca18bdff4e5ec76e215662b"};
@@ -89,15 +89,20 @@ static CBlock CreateGenesisBlock(uint32_t nTime, uint32_t nNonce, uint32_t nBits
     return CreateGenesisBlock(pszTimestamp, genesisOutputScript, nTime, nNonce, nBits, nVersion, genesisReward);
 }
 
+/** Dabn Coin block reward on the main network and testnet: 4.2 DBNC. */
+static constexpr CAmount DBNC_BLOCK_REWARD{420'000'000};
+/** First block without a reward: 100,100,000 blocks * 4.2 DBNC = 420,420,000 DBNC in total. */
+static constexpr int DBNC_REWARD_END_HEIGHT{100'100'000};
+
 /**
- * Dabn Coin (DBNC) genesis blocks. There is no premine: the genesis output pays 50 DBNC to an
- * OP_RETURN script, so it can never be spent (and, as in Bitcoin, it is not in the UTXO set).
- * Re-mine with contrib/dbnc/genesis.py if the message or time is changed before launch.
+ * Dabn Coin (DBNC) genesis blocks. There is no premine: the genesis output pays the block reward to
+ * an OP_RETURN script, so it can never be spent (and, as in Bitcoin, it is not in the UTXO set).
+ * Re-mine with contrib/dbnc/genesis.py if the message, time or reward is changed before launch.
  */
-static CBlock CreateDbncGenesisBlock(const char* message, uint32_t nTime, uint32_t nNonce, uint32_t nBits)
+static CBlock CreateDbncGenesisBlock(const char* message, uint32_t nTime, uint32_t nNonce, uint32_t nBits, CAmount reward)
 {
     const CScript unspendable = CScript() << OP_RETURN;
-    return CreateGenesisBlock(message, unspendable, nTime, nNonce, nBits, /*nVersion=*/1, /*genesisReward=*/50 * COIN);
+    return CreateGenesisBlock(message, unspendable, nTime, nNonce, nBits, /*nVersion=*/1, /*genesisReward=*/reward);
 }
 
 void CChainParams::ApplyDeploymentOptions(const DeploymentOptions& opts)
@@ -138,9 +143,11 @@ public:
         m_chain_type = ChainType::MAIN;
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
-        // 50 DBNC per block, halving every 525,600 blocks (about 2 years at 2-minute blocks):
-        // 50 * 525,600 * 2 = 52,560,000 DBNC in total.
-        consensus.nSubsidyHalvingInterval = 525600;
+        // 4.2 DBNC per block, with no halvings, until block 100,100,000 (about 381 years at
+        // 2-minute blocks): 4.2 * 100,100,000 = 420,420,000 DBNC in total.
+        consensus.nInitialSubsidy = DBNC_BLOCK_REWARD;
+        consensus.nSubsidyHalvingInterval = DBNC_REWARD_END_HEIGHT; // the reward ends before a halving would come
+        consensus.nSubsidyEndHeight = DBNC_REWARD_END_HEIGHT;
         // All of Bitcoin's soft forks are active from the start.
         consensus.BIP34Height = 1;
         consensus.BIP34Hash = uint256{};
@@ -186,7 +193,7 @@ public:
         m_assumed_blockchain_size = 1;
         m_assumed_chain_state_size = 1;
 
-        genesis = CreateDbncGenesisBlock(DBNC_MAIN_GENESIS_MESSAGE, DBNC_GENESIS_TIME, DBNC_MAIN_GENESIS_NONCE, 0x1f00ffff);
+        genesis = CreateDbncGenesisBlock(DBNC_MAIN_GENESIS_MESSAGE, DBNC_GENESIS_TIME, DBNC_MAIN_GENESIS_NONCE, 0x1f00ffff, DBNC_BLOCK_REWARD);
         consensus.hashGenesisBlock = genesis.GetHash();
         assert(consensus.hashGenesisBlock == uint256{DBNC_MAIN_GENESIS_HASH});
         assert(genesis.hashMerkleRoot == uint256{DBNC_MAIN_GENESIS_MERKLE});
@@ -231,7 +238,9 @@ public:
         m_chain_type = ChainType::TESTNET;
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
-        consensus.nSubsidyHalvingInterval = 525600;
+        consensus.nInitialSubsidy = DBNC_BLOCK_REWARD;
+        consensus.nSubsidyHalvingInterval = DBNC_REWARD_END_HEIGHT;
+        consensus.nSubsidyEndHeight = DBNC_REWARD_END_HEIGHT;
         consensus.BIP34Height = 1;
         consensus.BIP34Hash = uint256{};
         consensus.BIP65Height = 1;
@@ -267,7 +276,7 @@ public:
         m_assumed_blockchain_size = 1;
         m_assumed_chain_state_size = 1;
 
-        genesis = CreateDbncGenesisBlock(DBNC_TEST_GENESIS_MESSAGE, DBNC_GENESIS_TIME, DBNC_TEST_GENESIS_NONCE, 0x1f00ffff);
+        genesis = CreateDbncGenesisBlock(DBNC_TEST_GENESIS_MESSAGE, DBNC_GENESIS_TIME, DBNC_TEST_GENESIS_NONCE, 0x1f00ffff, DBNC_BLOCK_REWARD);
         consensus.hashGenesisBlock = genesis.GetHash();
         assert(consensus.hashGenesisBlock == uint256{DBNC_TEST_GENESIS_HASH});
         assert(genesis.hashMerkleRoot == uint256{DBNC_TEST_GENESIS_MERKLE});
@@ -551,6 +560,9 @@ public:
         m_chain_type = ChainType::REGTEST;
         consensus.signet_blocks = false;
         consensus.signet_challenge.clear();
+        // Regtest keeps Bitcoin's 50 DBNC reward halving every 150 blocks: the unit and functional
+        // tests inherited from Bitcoin Core rely on it.
+        consensus.nInitialSubsidy = 50 * COIN;
         consensus.nSubsidyHalvingInterval = 150;
         consensus.BIP34Height = 1; // Always active unless overridden
         consensus.BIP34Hash = uint256();
@@ -587,7 +599,7 @@ public:
 
         ApplyDeploymentOptions(opts.dep_opts);
 
-        genesis = CreateDbncGenesisBlock(DBNC_REGTEST_GENESIS_MESSAGE, DBNC_GENESIS_TIME, DBNC_REGTEST_GENESIS_NONCE, 0x207fffff);
+        genesis = CreateDbncGenesisBlock(DBNC_REGTEST_GENESIS_MESSAGE, DBNC_GENESIS_TIME, DBNC_REGTEST_GENESIS_NONCE, 0x207fffff, /*reward=*/50 * COIN);
         consensus.hashGenesisBlock = genesis.GetHash();
         assert(consensus.hashGenesisBlock == uint256{DBNC_REGTEST_GENESIS_HASH});
         assert(genesis.hashMerkleRoot == uint256{DBNC_REGTEST_GENESIS_MERKLE});

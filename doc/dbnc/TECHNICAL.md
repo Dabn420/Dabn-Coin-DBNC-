@@ -13,10 +13,13 @@ scripts, SegWit, Taproot, the wallet, the P2P protocol, RPC) works as in Bitcoin
 | Bech32 prefix | `dbnc` | `tdbnc` | `rdbnc` |
 | Base58 prefixes (P2PKH / P2SH / WIF) | 90 `d` / 85 `b` / 218 | 111 / 196 / 239 | 111 / 196 / 239 |
 | Data folder (Windows) | `%LOCALAPPDATA%\DabnCoin` | `…\DabnCoin\testnet` | `…\DabnCoin\regtest` |
-| Genesis hash | `c10cae54…21b02fcd` | `c5bb0b36…3a9b409c` | `bb2b4211…e215662b` |
+| Genesis hash | `8949d801…668e5145` | `c12381c8…788f2a4c` | `bb2b4211…e215662b` |
 
-- Block spacing 120 seconds; reward 50 DBNC halving every 525,600 blocks; `MAX_MONEY` 52,560,000 DBNC.
-  The schedule pays out 52,559,999.942184 DBNC in total, of which the 50 DBNC genesis reward is unspendable.
+- Block spacing 120 seconds; reward 4.2 DBNC per block with no halvings, for blocks 0 to 99,999,999
+  (`nInitialSubsidy`, `nSubsidyEndHeight` = 100,100,000); `MAX_MONEY` 420,420,000 DBNC. The schedule pays
+  out exactly 420,420,000 DBNC over about 381 years, of which the 4.2 DBNC genesis reward is unspendable.
+- Regtest keeps Bitcoin's 50 DBNC reward halving every 150 blocks, because the unit and functional tests
+  inherited from Bitcoin Core rely on it.
 - Coinbase maturity 100 blocks; maximum block weight 4,000,000 (as in Bitcoin).
 - BIP34, BIP65, BIP66, CSV, SegWit and Taproot are active from the start.
 - A block's timestamp may be at most 6 minutes in the future (Bitcoin: 2 hours).
@@ -118,7 +121,7 @@ Test data taken from Bitcoin Core was converted for DBNC:
   magic by `contrib/dbnc/gen_bip324_vectors.py`, which reproduces the BIP's own outputs when given
   Bitcoin's magic (`--check f9beb4d9`).
 - The MAX_MONEY transaction vectors in `tx_valid.json` and `tx_invalid.json` sit at DBNC's
-  52,560,000 DBNC limit (`contrib/dbnc/gen_max_money_vectors.py`).
+  420,420,000 DBNC limit (`contrib/dbnc/gen_max_money_vectors.py`).
 - `testnet4_miner_tests` became `regtest_miner_tests`: DBNC has no testnet4, and regtest is its only
   chain that allows minimum-difficulty blocks.
 

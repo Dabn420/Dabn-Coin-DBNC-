@@ -84,7 +84,7 @@ Tips:
 
 ### What to expect
 
-The gateway is a *solo* gateway: when your PC finds a block, the whole reward, 50 DBNC plus the
+The gateway is a *solo* gateway: when your PC finds a block, the whole reward, 4.2 DBNC plus the
 fees, goes straight to your address. Rewards come as whole blocks, not a trickle, so the faster your
 PC is compared with everyone else's, the more often you win one. The gateway's dashboard shows your
 speed and how many blocks a day you can expect.

@@ -5,7 +5,7 @@
 """Print the MAX_MONEY transaction test vectors for Dabn Coin.
 
 Bitcoin Core's src/test/data/tx_valid.json and tx_invalid.json test outputs of exactly
-21,000,000 BTC (valid) and one satoshi more (invalid). DBNC's MAX_MONEY is 52,560,000 DBNC,
+21,000,000 BTC (valid) and one satoshi more (invalid). DBNC's MAX_MONEY is 420,420,000 DBNC,
 so those amounts are all valid here. This script builds the same four transactions at DBNC's
 limit and signs them (a P2SH input whose redeem script is <pubkey> CHECKSIG), so the valid
 ones pass every script check. Paste its output over the Bitcoin entries:
@@ -25,7 +25,7 @@ from test_framework.messages import COutPoint, CTransaction, CTxIn, CTxOut  # no
 from test_framework.script import CScript, OP_1, OP_CHECKSIG, SIGHASH_ALL, LegacySignatureHash, hash160  # noqa: E402
 
 COIN = 100_000_000
-MAX_MONEY = 52_560_000 * COIN  # src/consensus/amount.h
+MAX_MONEY = 420_420_000 * COIN  # src/consensus/amount.h
 PREVOUT_TXID = "0000000000000000000000000000000000000000000000000000000000000100"
 
 

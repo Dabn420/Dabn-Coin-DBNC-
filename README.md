@@ -16,8 +16,9 @@ There is no premine. Every coin, including the first, is mined by the public.
 |---|---|
 | Ticker | DBNC |
 | Block time | 2 minutes (about 720 blocks a day) |
-| Block reward | 50 DBNC, halving every 525,600 blocks (about every 2 years) |
-| Maximum supply | 52,560,000 DBNC (exactly 52,559,999.94; the 50 DBNC in the genesis block can never be spent) |
+| Block reward | 4.2 DBNC for every block found, no halvings, until block 100,100,000 (about 381 years) |
+| Maximum supply | 420,420,000 DBNC (the 4.2 DBNC in the genesis block can never be spent) |
+| New coins a year | 1,103,760 DBNC (262,800 blocks a year) |
 | Smallest unit | 0.00000001 DBNC |
 | Mining algorithm | RandomX (`rx/0` in XMRig): CPU first, GPU possible, no ASIC advantage |
 | Difficulty | LWMA, adjusted every block from the last 90 blocks (3 hours) |
@@ -59,13 +60,13 @@ Miners run stock XMRig and point it at a **mining gateway** with their DBNC addr
 username. The gateway asks a Dabn Coin node for work, hands it to XMRig, checks the results and
 sends any winning block to the network. The reward goes directly to the miner's own address: the
 gateway never holds anyone's coins. Its web dashboard, in the Dabns Domain style, shows the
-network, the halving countdown and each miner's speed. See [mining/README.md](mining/README.md).
+network, the supply mined so far and each miner's speed. See [mining/README.md](mining/README.md).
 
 ## What gives DBNC value
 
 Nothing guarantees a coin's value. A coin is worth what people will give for it, and that comes from:
 
-- **Scarcity you can check:** only 52.56 million DBNC can ever exist, on a fixed public schedule.
+- **Scarcity you can check:** only 420.42 million DBNC can ever exist, on a fixed public schedule: 4.2 DBNC a block, nothing more.
 - **Real cost to make:** each coin costs electricity and hardware time to mine.
 - **Use:** people accepting DBNC for something they want: in-game items on Dabns Domain, services, trades between members.
 - **Trust and fairness:** no premine, open source code, and a network no single person controls.

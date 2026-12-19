@@ -60,7 +60,7 @@ newer. The gateway uses only Python's standard library. It runs on Linux and Win
 
    Open the firewall for port **3333** (miners) and, if you want the dashboard public, **8420**.
 
-4. **Open the dashboard** at `http://<gateway host>:8420/`. It shows the network, the next halving,
+4. **Open the dashboard** at `http://<gateway host>:8420/`. It shows the network, the supply mined so far,
    the "Start mining" instructions with each visitor's own address filled in, every connected
    miner, and the blocks found through this gateway.
 

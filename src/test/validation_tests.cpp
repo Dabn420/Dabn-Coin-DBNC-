@@ -41,14 +41,16 @@ static void TestBlockSubsidyHalvings(const Consensus::Params& consensusParams)
 static void TestBlockSubsidyHalvings(int nSubsidyHalvingInterval)
 {
     Consensus::Params consensusParams;
+    consensusParams.nInitialSubsidy = 50 * COIN;
     consensusParams.nSubsidyHalvingInterval = nSubsidyHalvingInterval;
     TestBlockSubsidyHalvings(consensusParams);
 }
 
 BOOST_AUTO_TEST_CASE(block_subsidy_test)
 {
-    const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
-    TestBlockSubsidyHalvings(chainParams->GetConsensus()); // As in main
+    // Dabn Coin's main network has no halvings (see dbnc_tests); regtest keeps Bitcoin's.
+    const auto chainParams = CreateChainParams(*m_node.args, ChainType::REGTEST);
+    TestBlockSubsidyHalvings(chainParams->GetConsensus()); // As in regtest
     TestBlockSubsidyHalvings(150); // As in regtest
     TestBlockSubsidyHalvings(1000); // Just another interval
 }
@@ -57,14 +59,14 @@ BOOST_AUTO_TEST_CASE(subsidy_limit_test)
 {
     const auto chainParams = CreateChainParams(*m_node.args, ChainType::MAIN);
     CAmount nSum = 0;
-    // Dabn Coin halves every 525,600 blocks, a multiple of 600 (Bitcoin: 210,000 and steps of 1,000).
-    for (int nHeight = 0; nHeight < 40 * 525600; nHeight += 600) {
+    // Dabn Coin pays 4.2 DBNC until block 100,100,000 (steps of 100,100 here; Bitcoin: steps of 1,000).
+    for (int nHeight = 0; nHeight < 101 * 1'001'000; nHeight += 100'100) {
         CAmount nSubsidy = GetBlockSubsidy(nHeight, chainParams->GetConsensus());
-        BOOST_CHECK(nSubsidy <= 50 * COIN);
-        nSum += nSubsidy * 600;
+        BOOST_CHECK(nSubsidy <= 420'000'000);
+        nSum += nSubsidy * 100'100;
         BOOST_CHECK(MoneyRange(nSum));
     }
-    BOOST_CHECK_EQUAL(nSum, CAmount{5255999994218400});
+    BOOST_CHECK_EQUAL(nSum, CAmount{42'042'000'000'000'000}); // 420,420,000 DBNC
 }
 
 BOOST_AUTO_TEST_CASE(signet_parse_tests)

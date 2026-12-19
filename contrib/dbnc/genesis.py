@@ -30,11 +30,12 @@ import dbncpow  # noqa: E402
 
 CHAINPARAMS = os.path.join(ROOT, "src", "kernel", "chainparams.cpp")
 COIN = 100_000_000
+BLOCK_REWARD = 420_000_000  # 4.2 DBNC (main and testnet)
 NETWORKS = {
-    # name: (constant prefix, nBits)
-    "main": ("MAIN", 0x1f00ffff),
-    "test": ("TEST", 0x1f00ffff),
-    "regtest": ("REGTEST", 0x207fffff),
+    # name: (constant prefix, nBits, genesis reward)
+    "main": ("MAIN", 0x1f00ffff, BLOCK_REWARD),
+    "test": ("TEST", 0x1f00ffff, BLOCK_REWARD),
+    "regtest": ("REGTEST", 0x207fffff, 50 * COIN),  # regtest keeps Bitcoin's 50 for the inherited tests
 }
 
 
@@ -43,14 +44,14 @@ def push_data(data: bytes) -> bytes:
     return bytes([len(data)]) + data
 
 
-def genesis_coinbase(message: str) -> bytes:
+def genesis_coinbase(message: str, reward: int) -> bytes:
     # scriptSig: <486604799> <4> <message>, as in Bitcoin's genesis block.
     script_sig = push_data(struct.pack("<I", 486604799)) + push_data(b"\x04") + push_data(message.encode())
-    script_pubkey = b"\x6a"  # OP_RETURN: the 50 DBNC genesis output can never be spent
+    script_pubkey = b"\x6a"  # OP_RETURN: the genesis output can never be spent
     tx = struct.pack("<i", 1)
     tx += b"\x01" + b"\x00" * 32 + b"\xff\xff\xff\xff"
     tx += bytes([len(script_sig)]) + script_sig + b"\xff\xff\xff\xff"
-    tx += b"\x01" + struct.pack("<q", 50 * COIN) + bytes([len(script_pubkey)]) + script_pubkey
+    tx += b"\x01" + struct.pack("<q", reward) + bytes([len(script_pubkey)]) + script_pubkey
     tx += struct.pack("<I", 0)
     return tx
 
@@ -64,8 +65,8 @@ def read_constants():
 
 
 def mine(network, message, ntime, hasher, threads):
-    prefix, nbits = NETWORKS[network]
-    merkle = dbncpow.sha256d(genesis_coinbase(message))
+    prefix, nbits, reward = NETWORKS[network]
+    merkle = dbncpow.sha256d(genesis_coinbase(message, reward))
     prev = b"\x00" * 32
     target = dbncpow.bits_to_target(nbits)
     key = dbncpow.randomx_key_for_time(ntime)

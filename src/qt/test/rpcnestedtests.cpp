@@ -82,7 +82,7 @@ void RPCNestedTests::rpcNestedTests()
     QVERIFY(result == result2);
 
     RPCConsole::RPCExecuteCommandLine(m_node, result, "getblock(getbestblockhash())[tx][0]", &filtered);
-    QVERIFY(result == "02780819852b8048567199e95fa62a1c3b51e9e5cf1188dda42981f4b984c66b"); // Dabn Coin main genesis coinbase
+    QVERIFY(result == "67a00dd090db60be81d238a87bccbc4b7817d791550ae6deb573ec8e978b458d"); // Dabn Coin main genesis coinbase
     QVERIFY(filtered == "getblock(getbestblockhash())[tx][0]");
 
     RPCConsole::RPCParseCommandLine(nullptr, result, "createwallet test true", false, &filtered);

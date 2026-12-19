@@ -37,14 +37,15 @@ import dbncpow  # noqa: E402
 
 log = logging.getLogger("dbnc-gateway")
 
-NETWORKS = {
-    # name: (RPC port, datadir subfolder, halving interval)
-    "main": (24199, "", 525600),
-    "test": (34199, "testnet", 525600),
-    "regtest": (44199, "regtest", 150),
-}
 COIN = 100_000_000
-BLOCK_REWARD = 50 * COIN
+BLOCK_REWARD = 420_000_000      # 4.2 DBNC per block on mainnet and testnet
+REWARD_END_HEIGHT = 100_100_000  # first block without a reward: 420,420,000 DBNC in total
+NETWORKS = {
+    # name: (RPC port, datadir subfolder, (initial reward, halving interval, reward end height or 0))
+    "main": (24199, "", (BLOCK_REWARD, REWARD_END_HEIGHT, REWARD_END_HEIGHT)),
+    "test": (34199, "testnet", (BLOCK_REWARD, REWARD_END_HEIGHT, REWARD_END_HEIGHT)),
+    "regtest": (44199, "regtest", (50 * COIN, 150, 0)),  # Bitcoin's regtest schedule, as in the node
+}
 COINBASE_TAG = b"/DBNC gateway/"
 MAX_LINE = 64 * 1024
 JOB_KEEP_SECONDS = 180
@@ -107,15 +108,38 @@ def merkle_branch(txids):
     return branch
 
 
-def supply_at_height(height: int, halving_interval: int) -> int:
+def block_subsidy(height: int, schedule) -> int:
+    """Same rule as GetBlockSubsidy() in src/validation.cpp."""
+    reward, halving_interval, end_height = schedule
+    if end_height and height >= end_height:
+        return 0
+    era = height // halving_interval
+    return 0 if era >= 64 else reward >> era
+
+
+def supply_at_height(height: int, schedule) -> int:
     """Coins created by blocks 1..height (the genesis output can't be spent)."""
+    reward, halving_interval, end_height = schedule
+    last = min(height, end_height - 1) if end_height else height
     total = 0
     for era in range(64):
-        start, end = max(1, era * halving_interval), min(height, (era + 1) * halving_interval - 1)
+        start, end = max(1, era * halving_interval), min(last, (era + 1) * halving_interval - 1)
         if start > end:
             break
-        total += (end - start + 1) * (BLOCK_REWARD >> era)
+        total += (end - start + 1) * (reward >> era)
     return total
+
+
+def next_reward_change(height: int, schedule):
+    """(height, new reward) of the next block whose reward differs from block height + 1's."""
+    reward, halving_interval, end_height = schedule
+    nxt = height + 1
+    change = (nxt // halving_interval + 1) * halving_interval
+    if end_height and nxt < end_height:
+        change = min(change, end_height)
+    elif end_height:
+        return None
+    return change, block_subsidy(change, schedule)
 
 
 # ---------------------------------------------------------------------------------------------
@@ -564,7 +588,7 @@ class Gateway:
 
     # -- dashboard ----------------------------------------------------------------------------
     def stats(self):
-        halving = NETWORKS[self.args.network][2]
+        schedule = NETWORKS[self.args.network][2]
         info = self.mining_info or {}
         height = info.get("blocks", self.template.height - 1 if self.template else 0)
         miners = {}
@@ -582,8 +606,9 @@ class Gateway:
             m["rejected"] += s.rejected
             m["blocks"] += s.blocks
             m["last_share"] = max(filter(None, [m["last_share"], s.last_share]), default=None)
-        next_halving = (height // halving + 1) * halving
-        reward = (BLOCK_REWARD >> ((height + 1) // halving)) / COIN
+        reward = block_subsidy(height + 1, schedule) / COIN
+        change = next_reward_change(height, schedule)
+        end_height = schedule[2] or schedule[1] * 64
         t = self.template
         return {
             "chain": info.get("chain", self.args.network),
@@ -593,11 +618,11 @@ class Gateway:
                 "hashrate": info.get("networkhashps"),
                 "reward": reward,
                 "fees": (t.fees / COIN) if t else 0,
-                "next_halving": next_halving,
-                "halving_interval": halving,
-                "blocks_to_halving": next_halving - height,
-                "supply": supply_at_height(height, halving) / COIN,
-                "max_supply": supply_at_height(halving * 64, halving) / COIN,
+                "next_change": change[0] if change else None,
+                "next_reward": change[1] / COIN if change else 0,
+                "blocks_to_change": change[0] - height if change else 0,
+                "supply": supply_at_height(height, schedule) / COIN,
+                "max_supply": supply_at_height(end_height, schedule) / COIN,
                 "seed_hash": dbncpow.randomx_key_for_time(int(time.time())).hex(),
                 "pooled_tx": info.get("pooledtx"),
             },
