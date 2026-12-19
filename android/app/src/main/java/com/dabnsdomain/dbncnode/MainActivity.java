@@ -2,6 +2,9 @@ package com.dabnsdomain.dbncnode;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.text.InputType;
+import android.widget.EditText;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Intent;
@@ -39,6 +42,7 @@ public class MainActivity extends Activity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView status, network, blocks, peers, lastBlock, wifi, addnode, log, note;
+    private TextView portView, publicView, linksView, foot;
     private Button startStop, battery;
     private Switch autostart;
     private String addnodeLine;
@@ -59,6 +63,85 @@ public class MainActivity extends Activity {
         }
         // The node runs unless it was switched off on this screen.
         if (Node.wanted(this)) NodeService.start(this);
+        applyExtras(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        applyExtras(intent);
+    }
+
+    /**
+     * Settings can also be given when the app is opened from a PC over USB, e.g.
+     * adb shell am start -n com.dabnsdomain.dbncnode/.MainActivity --es port 24201 --es links "10.0.0.55:24200" --es public_ip 76.1.2.3
+     */
+    private void applyExtras(Intent intent) {
+        if (intent == null || intent.getExtras() == null) return;
+        Bundle x = intent.getExtras();
+        if (!x.containsKey("port") && !x.containsKey("links") && !x.containsKey("public_ip")) return;
+        String port = x.containsKey("port") ? String.valueOf(x.get("port")) : String.valueOf(Node.port(this));
+        String links = x.containsKey("links") ? String.valueOf(x.get("links")) : Node.links(this);
+        String ip = x.containsKey("public_ip") ? String.valueOf(x.get("public_ip")) : Node.publicIp(this);
+        String problem = Node.saveSettings(this, port, links, ip);
+        intent.replaceExtras((Bundle) null);
+        if (problem != null) {
+            Toast.makeText(this, problem, Toast.LENGTH_LONG).show();
+            return;
+        }
+        Toast.makeText(this, "Settings saved. Restarting the node…", Toast.LENGTH_SHORT).show();
+        showSettings();
+        if (Node.wanted(this)) NodeService.restart(this);
+    }
+
+    private void showSettings() {
+        int p = Node.port(this);
+        portView.setText(String.valueOf(p));
+        String ip = Node.publicIp(this);
+        publicView.setText(ip.isEmpty() ? "not set" : ip + ":" + p);
+        String links = Node.links(this);
+        linksView.setText(links.isEmpty() ? "none" : links.replace(" ", "\n"));
+        foot.setText("Dabn Coin v" + BuildConfig.VERSION_NAME + " · port " + p + " · keep the phone on Wi-Fi and plugged in");
+    }
+
+    private void editSettings() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        EditText port = field(box, "Port (24200, 24201, 24202 …)", String.valueOf(Node.port(this)), true);
+        EditText ip = field(box, "Home internet address (optional)", Node.publicIp(this), false);
+        EditText links = field(box, "Linked nodes on this Wi-Fi (ip:port, one per line)",
+                Node.links(this).replace(" ", "\n"), false);
+        links.setSingleLine(false);
+        links.setMinLines(3);
+        new AlertDialog.Builder(this)
+                .setTitle("Public node settings")
+                .setView(box)
+                .setNegativeButton("Cancel", null)
+                .setPositiveButton("Save", (d, w) -> {
+                    String problem = Node.saveSettings(this, port.getText().toString(),
+                            links.getText().toString(), ip.getText().toString());
+                    if (problem != null) {
+                        Toast.makeText(this, problem, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    showSettings();
+                    Toast.makeText(this, "Saved. Restarting the node…", Toast.LENGTH_SHORT).show();
+                    if (Node.wanted(this)) NodeService.restart(this);
+                })
+                .show();
+    }
+
+    private EditText field(LinearLayout box, String label, String value, boolean number) {
+        TextView l = new TextView(this);
+        l.setText(label);
+        l.setPadding(0, dp(10), 0, 0);
+        box.addView(l);
+        EditText e = new EditText(this);
+        e.setText(value);
+        e.setSingleLine(true);
+        if (number) e.setInputType(InputType.TYPE_CLASS_NUMBER);
+        box.addView(e);
+        return e;
     }
 
     @Override protected void onResume() {
@@ -188,6 +271,20 @@ public class MainActivity extends Activity {
             Toast.makeText(this, "Copied: " + addnodeLine, Toast.LENGTH_SHORT).show();
         });
 
+        LinearLayout pub = panel(root, "Public node");
+        portView = row(pub, "Port");
+        publicView = row(pub, "Internet address");
+        linksView = row(pub, "Linked nodes");
+        TextView pubHow = text("Your router forwards this port to this phone, so anyone can reach the node. "
+                + "Linked nodes are your other DBNC phones on this Wi-Fi.", 13, MUTED, false);
+        pubHow.setPadding(0, dp(6), 0, 0);
+        pub.addView(pubHow);
+        Button change = button("Change settings");
+        LinearLayout.LayoutParams chp = new LinearLayout.LayoutParams(-2, -2);
+        chp.topMargin = dp(10);
+        pub.addView(change, chp);
+        change.setOnClickListener(v -> editSettings());
+
         LinearLayout ctl = panel(root, "Controls");
         startStop = button("Stop node");
         ctl.addView(startStop, new LinearLayout.LayoutParams(-1, -2));
@@ -224,13 +321,14 @@ public class MainActivity extends Activity {
         log.setTypeface(Typeface.MONOSPACE);
         logPanel.addView(log);
 
-        TextView foot = text("Dabn Coin v1.0.0 · port " + Node.P2P_PORT + " · keep the phone on Wi-Fi and plugged in", 12, MUTED, false);
+        foot = text("", 12, MUTED, false);
         foot.setPadding(0, dp(16), 0, 0);
         foot.setGravity(Gravity.CENTER);
         root.addView(foot);
 
         setContentView(scroll);
         startStop.setText(Node.wanted(this) ? "Stop node" : "Start node");
+        showSettings();
     }
 
     private void updateBatteryButton() {
@@ -285,8 +383,9 @@ public class MainActivity extends Activity {
         note.setText(chain == null && last != null && Node.wanted(this) ? last : "");
 
         if (ip != null) {
-            wifi.setText("This phone on Wi-Fi: " + ip + "  (port " + Node.P2P_PORT + ")");
-            addnodeLine = "addnode=" + ip + ":" + Node.P2P_PORT;
+            int p = Node.port(this);
+            wifi.setText("This phone on Wi-Fi: " + ip + "  (port " + p + ")");
+            addnodeLine = "addnode=" + ip + ":" + p;
             addnode.setText(addnodeLine);
         } else {
             wifi.setText("Not on Wi-Fi. Connect the phone to the same Wi-Fi as your PC.");

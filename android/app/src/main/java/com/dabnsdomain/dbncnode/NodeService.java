@@ -26,6 +26,7 @@ import java.io.InputStream;
  */
 public class NodeService extends Service {
     static final String ACTION_STOP = "com.dabnsdomain.dbncnode.STOP";
+    static final String ACTION_RESTART = "com.dabnsdomain.dbncnode.RESTART";
     private static final String CHANNEL = "node";
     private static final int NOTE_ID = 1;
 
@@ -56,6 +57,12 @@ public class NodeService extends Service {
         ctx.startService(i);
     }
 
+    /** Stops the node cleanly and starts it again, so new settings take effect. */
+    static void restart(Context ctx) {
+        Intent i = new Intent(ctx, NodeService.class).setAction(ACTION_RESTART);
+        if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
+    }
+
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override public void onCreate() {
@@ -80,6 +87,17 @@ public class NodeService extends Service {
                 });
             }).start();
             return START_NOT_STICKY;
+        }
+        if (intent != null && ACTION_RESTART.equals(intent.getAction())) {
+            new Thread(() -> {
+                Thread old = runner;
+                shutdownNode();
+                if (old != null) {
+                    try { old.join(10_000); } catch (InterruptedException ignored) { }
+                }
+                handler.post(this::startNode);
+            }).start();
+            return START_STICKY;
         }
         startNode();
         return START_STICKY;
@@ -110,7 +128,7 @@ public class NodeService extends Service {
             try {
                 Node.writeConfIfMissing(this);
                 File dir = Node.dataDir(this);
-                ProcessBuilder pb = new ProcessBuilder(Node.program(this), "-datadir=" + dir.getAbsolutePath());
+                ProcessBuilder pb = new ProcessBuilder(Node.command(this));
                 pb.directory(dir);
                 pb.redirectErrorStream(true);
                 process = pb.start();

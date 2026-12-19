@@ -68,6 +68,78 @@ final class Node {
         return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    // ---- public-node settings -----------------------------------------------------------------
+    // Several phones can share one home internet address: each listens on its own port
+    // (24200, 24201, 24202 ...) and the router forwards that port to it. "Linked nodes" are the
+    // other phones on the same Wi-Fi; the node keeps a connection to each so they back each other up.
+
+    /** The port this node listens on (and that the router forwards to it). */
+    static int port(Context ctx) {
+        return prefs(ctx).getInt("port", P2P_PORT);
+    }
+
+    /** The other DBNC nodes on this Wi-Fi, as "ip:port" separated by spaces. */
+    static String links(Context ctx) {
+        return prefs(ctx).getString("links", "");
+    }
+
+    /** The home internet address to announce to the network, or "" to leave it to the node. */
+    static String publicIp(Context ctx) {
+        return prefs(ctx).getString("public_ip", "");
+    }
+
+    private static final java.util.regex.Pattern IPV4 =
+            java.util.regex.Pattern.compile("^(25[0-5]|2[0-4]\\d|1?\\d?\\d)(\\.(25[0-5]|2[0-4]\\d|1?\\d?\\d)){3}$");
+
+    /** Checks and saves new settings. Returns null when saved, or a message saying what is wrong. */
+    static String saveSettings(Context ctx, String portText, String linksText, String ipText) {
+        int port;
+        try {
+            port = Integer.parseInt(portText.trim());
+        } catch (NumberFormatException e) {
+            return "The port must be a number.";
+        }
+        if (port < 1024 || port > 65535 || port == RPC_PORT) return "Pick a port between 1024 and 65535 (not " + RPC_PORT + ").";
+        List<String> links = new ArrayList<>();
+        for (String part : linksText.trim().split("[\\s,;]+")) {
+            if (part.isEmpty()) continue;
+            int colon = part.lastIndexOf(':');
+            String host = colon > 0 ? part.substring(0, colon) : part;
+            String p = colon > 0 ? part.substring(colon + 1) : String.valueOf(P2P_PORT);
+            if (!IPV4.matcher(host).matches()) return "Linked node \"" + part + "\" should look like 10.0.0.55:24200.";
+            try {
+                int lp = Integer.parseInt(p);
+                if (lp < 1 || lp > 65535) throw new NumberFormatException();
+            } catch (NumberFormatException e) {
+                return "Linked node \"" + part + "\" has a bad port.";
+            }
+            links.add(host + ":" + p);
+        }
+        String ip = ipText.trim();
+        if (!ip.isEmpty() && !IPV4.matcher(ip).matches()) return "The public address should look like 76.1.2.3 (or be left empty).";
+        prefs(ctx).edit()
+                .putInt("port", port)
+                .putString("links", android.text.TextUtils.join(" ", links))
+                .putString("public_ip", ip)
+                .apply();
+        return null;
+    }
+
+    /** The node program and its command-line settings (these override dabncoin.conf). */
+    static List<String> command(Context ctx) {
+        List<String> cmd = new ArrayList<>();
+        cmd.add(program(ctx));
+        cmd.add("-datadir=" + dataDir(ctx).getAbsolutePath());
+        cmd.add("-port=" + port(ctx));
+        cmd.add("-maxconnections=64");
+        for (String link : links(ctx).split(" ")) {
+            if (!link.isEmpty()) cmd.add("-addnode=" + link);
+        }
+        String ip = publicIp(ctx);
+        if (!ip.isEmpty()) cmd.add("-externalip=" + ip);
+        return cmd;
+    }
+
     /** Start the node again when the phone turns on (on unless switched off on the screen). */
     static boolean autostart(Context ctx) {
         return prefs(ctx).getBoolean("autostart", true);

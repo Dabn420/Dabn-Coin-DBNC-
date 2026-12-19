@@ -22,6 +22,22 @@ installed app.
 
 ## As a public seed node
 
-To let nodes outside your home find the network through this phone, forward TCP port 24200 on the
-router to the phone (give the phone a fixed address on the router first). Your home's internet
-address then becomes public to everyone who connects. See doc/dbnc/LAUNCH.md.
+Several phones can share one home internet address. Each listens on its own port and the router
+forwards that port to it:
+
+| Phone | Port |
+|---|---|
+| Galaxy A20 | 24200 |
+| Note 9 #1 | 24201 |
+| Note 9 #2 | 24202 |
+
+On the app's screen, **Public node → Change settings** sets the port, the home internet address to
+announce (optional) and the **linked nodes**: the other DBNC phones on the same Wi-Fi (`ip:port`). The
+node keeps a connection to each linked node, so the phones back each other up. The settings can also be
+given over USB from a PC:
+
+    adb shell am start -n com.dabnsdomain.dbncnode/.MainActivity --es port 24201 --es public_ip 76.1.2.3 --es links 10.0.0.44:24200
+
+Give each phone a fixed address first (on Samsung phones set the Wi-Fi network's MAC address type to
+*Phone MAC*; on an Xfinity gateway, creating the port forward in the Xfinity app reserves the address).
+Your home's internet address becomes public to everyone who connects. See doc/dbnc/LAUNCH.md.
