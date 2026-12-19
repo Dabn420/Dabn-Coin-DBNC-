@@ -53,21 +53,23 @@ Nobody, including the Dabn Coin developers, can get them back.
 ## Mining DBNC the easy way: DBNC Miner
 
 **DBNC Miner** is one program that runs everything mining needs: the Dabn Coin node, the mining
-gateway and XMRig. Download `DBNC-Miner-win64.zip` (from the **DBNC Miner build** workflow or a
-release), unzip it anywhere, and open `DBNC Miner.exe`:
+gateway and XMRig. It comes with the Dabn Coin installer (the **DBNC Miner** box, ticked by default)
+and puts a **DBNC Miner** shortcut on the desktop.
 
 1. Paste your `dbnc1…` address under **Rewards go to** (wallet: **Receive > Create new receiving address**).
-2. Press **Start mining**. It uses the wallet's node if the wallet is open with `server=1` in
-   `dabncoin.conf`, and otherwise starts the node itself, hidden. Press **Stop mining** or close the
-   window to stop everything.
-3. Optional: **Allow in Windows Firewall** adds the rules other PCs need (ports 3333 and 8420 from your
-   own network, port 24200 for Dabn Coin peers); Windows asks for permission. Then tick **Let other PCs
-   on my network mine here** and point their XMRig at this PC's address, port 3333.
+2. Press **Start mining**. The first time, DBNC Miner offers to download the official XMRig from
+   github.com/xmrig and checks its files against known checksums before using it. It uses the wallet's
+   node if the wallet is open with `server=1` in `dabncoin.conf`, and otherwise starts the node
+   itself, hidden. Press **Stop mining** or close the window to stop everything.
+3. Other PCs on your network can mine through this one: tick **Let other PCs on my network mine
+   here** and point their XMRig at this PC's address, port 3333. The installer's **Windows Firewall
+   rules** box (ticked by default) or the **Allow in Windows Firewall** button opens the ports for that.
 
-Windows Security removes or blocks `xmrig.exe` as "potentially unwanted" on most PCs. Allow it in
-**Windows Security > Virus & threat protection > Protection history**, or press **Choose xmrig.exe…**
-and pick an XMRig that Windows already allows. Settings and the log (`DBNC Miner.log`) are kept next
-to the program.
+Windows Security blocks or removes `xmrig.exe` as "potentially unwanted" on most PCs, which is why
+XMRig is not inside the installer. Allow it in **Windows Security > Virus & threat protection >
+Protection history**, or press **Choose xmrig.exe…** and pick an XMRig that Windows already allows.
+Settings and the log (`DBNC Miner.log`) are kept next to the program, or in
+`%LOCALAPPDATA%\DabnCoin` when it is installed in Program Files.
 
 The rest of this section explains how to run the same parts by hand.
 
