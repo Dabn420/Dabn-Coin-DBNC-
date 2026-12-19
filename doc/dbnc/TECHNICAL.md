@@ -12,6 +12,8 @@ scripts, SegWit, Taproot, the wallet, the P2P protocol, RPC) works as in Bitcoin
 | Message start (magic) | `db e5 c0 b4` | `db 7e a4 91` | `db fe b5 da` |
 | Bech32 prefix | `dbnc` | `tdbnc` | `rdbnc` |
 | Base58 prefixes (P2PKH / P2SH / WIF) | 90 `d` / 85 `b` / 218 | 111 / 196 / 239 | 111 / 196 / 239 |
+| BIP44 coin type (SLIP-0044) | 4200 | 1 | 1 |
+| Key derivation for new wallets | `m/84'/4200'/0'` (also 44', 49', 86') | `m/84'/1'/0'` | `m/84'/1'/0'` |
 | Data folder (Windows) | `%LOCALAPPDATA%\DabnCoin` | `…\DabnCoin\testnet` | `…\DabnCoin\regtest` |
 | Genesis hash | `8949d801…668e5145` | `c12381c8…788f2a4c` | `bb2b4211…e215662b` |
 
@@ -25,6 +27,8 @@ scripts, SegWit, Taproot, the wallet, the P2P protocol, RPC) works as in Bitcoin
 - A block's timestamp may be at most 6 minutes in the future (Bitcoin: 2 hours).
 - The genesis blocks are dated 2026-12-19 00:00:00 UTC. The main network's will be mined again at launch ([LAUNCH.md](LAUNCH.md)).
 - Bitcoin's `-testnet4` and `-signet` are refused at startup.
+- New main-network wallets derive keys at coin type 4200 (`DBNC_BIP44_COIN_TYPE` in `src/wallet/walletutil.h`), so the
+  same seed never gives the same keys as Bitcoin. Wallets made before this change keep their stored paths (coin type 0).
 - The data folder is `~/.dabncoin` on Linux and `~/Library/Application Support/DabnCoin` on macOS.
 
 ## Proof of work: RandomX
@@ -98,7 +102,8 @@ The dashboard (`mining/gateway/web/`) reads `/api/stats` every 5 seconds.
 | RandomX library | `src/randomx/` (v1.2.3), `cmake/randomx.cmake` |
 | Chain parameters | `src/kernel/chainparams.cpp`, `src/chainparamsbase.cpp`, `src/consensus/{amount,params}.h`, `src/chain.h` |
 | Names and branding | program names (`dabncoind`, …), data folder, `dabncoin.conf`, `DBNC` unit, `dabncoin:` URIs, wallet texts, RPC help and errors, program `-help`, icons, Windows resources and installer |
-| Tests | `src/test/dbnc_tests.cpp` (new); pow, blockchain, miner, validation and other unit tests updated for DBNC values |
+| Wallet | `src/wallet/walletutil.{h,cpp}` (BIP44 coin type 4200) |
+| Tests | `src/test/dbnc_tests.cpp` (new), `wallet_tests/dbnc_bip44_coin_type`; pow, blockchain, miner, validation and other unit tests updated for DBNC values |
 | Tools | `contrib/dbnc/genesis.py`, `mining/`; test data: `contrib/dbnc/convert_vectors.py`, `gen_bip324_vectors.py`, `gen_max_money_vectors.py` |
 
 ## Test status

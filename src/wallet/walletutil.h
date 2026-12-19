@@ -147,6 +147,9 @@ public:
     bool IsCanonicallyEquivalent(const WalletDescriptor& other) const;
 };
 
+//! Dabn Coin's BIP44 coin type (registered in SLIP-0044), used by new wallets on the main network.
+static constexpr uint32_t DBNC_BIP44_COIN_TYPE{4200};
+
 WalletDescriptor GenerateWalletDescriptor(const CExtPubKey& master_key, const OutputType& output_type, bool internal);
 } // namespace wallet
 

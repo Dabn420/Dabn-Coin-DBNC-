@@ -10,6 +10,9 @@
 #include <vector>
 
 #include <addresstype.h>
+#include <chainparams.h>
+#include <key.h>
+#include <wallet/walletutil.h>
 #include <interfaces/chain.h>
 #include <key_io.h>
 #include <node/blockstorage.h>
@@ -752,6 +755,31 @@ BOOST_FIXTURE_TEST_CASE(RemoveTxs, TestChain100Setup)
     }
 
     TestUnloadWallet(std::move(wallet));
+}
+
+//! Dabn Coin: new main-network wallets derive keys at DBNC's own BIP44 coin type (SLIP-0044),
+//! while test networks keep using 1h like Bitcoin.
+BOOST_AUTO_TEST_CASE(dbnc_bip44_coin_type)
+{
+    BOOST_CHECK_EQUAL(DBNC_BIP44_COIN_TYPE, 4200U);
+    const ChainType previous{Params().GetChainType()};
+    std::array<std::byte, 32> seed{};
+    CExtKey master;
+    master.SetSeed(seed);
+    const CExtPubKey xpub{master.Neuter()};
+
+    SelectParams(ChainType::MAIN);
+    const std::string main_recv{GenerateWalletDescriptor(xpub, OutputType::BECH32, /*internal=*/false).descriptor->ToString()};
+    const std::string main_tr{GenerateWalletDescriptor(xpub, OutputType::BECH32M, /*internal=*/true).descriptor->ToString()};
+    const std::string main_legacy{GenerateWalletDescriptor(xpub, OutputType::LEGACY, /*internal=*/false).descriptor->ToString()};
+    SelectParams(ChainType::REGTEST);
+    const std::string regtest_recv{GenerateWalletDescriptor(xpub, OutputType::BECH32, /*internal=*/false).descriptor->ToString()};
+    SelectParams(previous);
+
+    BOOST_CHECK_MESSAGE(main_recv.find("/84h/4200h/0h/0/*") != std::string::npos, main_recv);
+    BOOST_CHECK_MESSAGE(main_tr.find("/86h/4200h/0h/1/*") != std::string::npos, main_tr);
+    BOOST_CHECK_MESSAGE(main_legacy.find("/44h/4200h/0h/0/*") != std::string::npos, main_legacy);
+    BOOST_CHECK_MESSAGE(regtest_recv.find("/84h/1h/0h/0/*") != std::string::npos, regtest_recv);
 }
 
 BOOST_AUTO_TEST_SUITE_END()

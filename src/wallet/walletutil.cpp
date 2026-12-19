@@ -8,6 +8,7 @@
 #include <common/args.h>
 #include <key_io.h>
 #include <util/log.h>
+#include <util/string.h>
 
 namespace wallet {
 fs::path GetWalletDir()
@@ -67,11 +68,12 @@ WalletDescriptor GenerateWalletDescriptor(const CExtPubKey& master_key, const Ou
     } // no default case, so the compiler can warn about missing cases
     assert(!desc_prefix.empty());
 
-    // Mainnet derives at 0', testnet and regtest derive at 1'
+    // BIP44 coin type: Dabn Coin's main network uses its own registered number (SLIP-0044),
+    // so the same seed never gives the same keys as Bitcoin. Test networks use 1, like Bitcoin.
     if (Params().IsTestChain()) {
         desc_prefix += "/1h";
     } else {
-        desc_prefix += "/0h";
+        desc_prefix += "/" + util::ToString(DBNC_BIP44_COIN_TYPE) + "h";
     }
 
     std::string internal_path = internal ? "/1" : "/0";
