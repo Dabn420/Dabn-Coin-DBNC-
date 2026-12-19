@@ -1,0 +1,48 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The node program itself (libdabncoind.so) is built by android/build-node.sh and copied to
+// app/src/main/jniLibs/arm64-v8a/ before this build. It ships as a "native library" so Android
+// unpacks it into a folder where apps are allowed to run programs.
+
+android {
+    namespace 'com.dabnsdomain.dbncnode'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.dabnsdomain.dbncnode'
+        minSdk 28
+        targetSdk 35
+        versionCode 1
+        versionName '1.0'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+
+    signingConfigs {
+        // A personal sideload key (Android's standard debug-key password). Keep the same
+        // keystore file for every build so updates install over the old app.
+        sideload {
+            storeFile file(System.getenv('DBNC_NODE_KEYSTORE') ?: "${rootDir}/dbnc-node.keystore")
+            storePassword 'android'
+            keyAlias 'dbncnode'
+            keyPassword 'android'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.sideload
+        }
+    }
+
+    packaging {
+        jniLibs { useLegacyPackaging true }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
