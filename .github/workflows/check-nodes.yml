@@ -1,0 +1,34 @@
+# Checks from outside your home network that the public DBNC nodes answer.
+# Run it from GitHub: Actions -> "Check public nodes" -> Run workflow.
+name: Check public nodes
+
+on:
+  workflow_dispatch:
+    inputs:
+      nodes:
+        description: Nodes to check (host:port, separated by spaces)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: contrib/dbnc
+      - name: Version handshake with each node
+        env:
+          NODES: ${{ github.event.inputs.nodes }}
+        run: |
+          set +e
+          python3 contrib/dbnc/p2pcheck.py $NODES | tee result.txt
+          status=${PIPESTATUS[0]}
+          {
+            echo "### Public DBNC nodes"
+            echo
+            sed 's/^/- /' result.txt
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit $status
