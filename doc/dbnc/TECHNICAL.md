@@ -94,22 +94,32 @@ The dashboard (`mining/gateway/web/`) reads `/api/stats` every 5 seconds.
 | Proof of work | `src/pow_randomx.{h,cpp}` (new), `src/pow.{h,cpp}`, `src/validation.cpp`, `src/node/blockstorage.cpp`, `src/rpc/mining.cpp`, `src/bitcoin-util.cpp` |
 | RandomX library | `src/randomx/` (v1.2.3), `cmake/randomx.cmake` |
 | Chain parameters | `src/kernel/chainparams.cpp`, `src/chainparamsbase.cpp`, `src/consensus/{amount,params}.h`, `src/chain.h` |
-| Names and branding | program names (`dabncoind`, …), data folder, `dabncoin.conf`, `DBNC` unit, `dabncoin:` URIs, wallet texts, icons, Windows resources and installer |
+| Names and branding | program names (`dabncoind`, …), data folder, `dabncoin.conf`, `DBNC` unit, `dabncoin:` URIs, wallet texts, RPC help and errors, program `-help`, icons, Windows resources and installer |
 | Tests | `src/test/dbnc_tests.cpp` (new); pow, blockchain, miner, validation and other unit tests updated for DBNC values |
-| Tools | `contrib/dbnc/genesis.py`, `mining/` |
+| Tools | `contrib/dbnc/genesis.py`, `mining/`; test data: `contrib/dbnc/convert_vectors.py`, `gen_bip324_vectors.py`, `gen_max_money_vectors.py` |
 
 ## Test status
 
-`ctest` in a Linux build (December 2026): 365 of 376 unit test suites pass, including `dbnc_tests`
-and the GUI tests. These still fail:
+`ctest` in a Linux build (December 2026): 375 of 376 unit test suites pass, including `dbnc_tests`
+and the GUI tests (`script_assets_tests` is skipped without its external data, as in Bitcoin Core).
+`net_tests` fails only in the first 24 hours after a genesis block's time, because a node is not
+"still syncing" then. It passes on any later date.
 
-- `bip324_tests`, `bloom_tests`, `descriptor_tests`, `key_io_tests`, `key_tests`, `rpc_tests`
-  (`rpc_rawsign`), `script_standard_tests`, `util_tests` (`message_verify`) and `transaction_tests`
-  (`tx_invalid`) use Bitcoin test data: Bitcoin addresses and private keys, Bitcoin's network magic,
-  or amounts over 21 million that are valid under DBNC's larger cap. The data needs to be
-  regenerated for DBNC.
-- `testnet4_miner_tests` mines on Bitcoin's testnet4, which DBNC does not support.
-- `net_tests` fails only in the first 24 hours after a genesis block's time, because a node is not
-  "still syncing" then. It passes on any later date.
+Test data taken from Bitcoin Core was converted for DBNC:
+
+- Addresses and private keys in the key, key_io, bloom, descriptor, script_standard, util and rpc
+  tests and in `src/test/data/bip341_wallet_vectors.json` are re-encoded with DBNC prefixes by
+  `contrib/dbnc/convert_vectors.py`. The keys and scripts are the same; descriptor checksums are
+  recomputed.
+- `contrib/testgen/gen_key_io_test_vectors.py` makes DBNC vectors. With its fixed seed it
+  reproduces the converted `key_io_valid.json` exactly. Its invalid set includes Bitcoin mainnet
+  and regtest addresses and keys, which DBNC must reject.
+- The BIP324 packet vectors keep the BIP's inputs. Their outputs were recomputed for DBNC's network
+  magic by `contrib/dbnc/gen_bip324_vectors.py`, which reproduces the BIP's own outputs when given
+  Bitcoin's magic (`--check f9beb4d9`).
+- The MAX_MONEY transaction vectors in `tx_valid.json` and `tx_invalid.json` sit at DBNC's
+  52,560,000 DBNC limit (`contrib/dbnc/gen_max_money_vectors.py`).
+- `testnet4_miner_tests` became `regtest_miner_tests`: DBNC has no testnet4, and regtest is its only
+  chain that allows minimum-difficulty blocks.
 
 Bitcoin Core's functional tests (`test/functional`) have not been converted.

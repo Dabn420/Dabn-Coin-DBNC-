@@ -87,6 +87,7 @@ add_executable(test_bitcoin
   psbt_tests.cpp
   random_tests.cpp
   rbf_tests.cpp
+  regtest_miner_tests.cpp
   rest_tests.cpp
   result_tests.cpp
   reverselock_tests.cpp
@@ -112,7 +113,6 @@ add_executable(test_bitcoin
   sync_tests.cpp
   system_ram_tests.cpp
   system_tests.cpp
-  testnet4_miner_tests.cpp
   threadpool_tests.cpp
   timeoffsets_tests.cpp
   torcontrol_tests.cpp

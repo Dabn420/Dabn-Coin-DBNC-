@@ -4,6 +4,10 @@
 # file COPYING or http://www.opensource.org/licenses/mit-license.php.
 '''
 Generate valid and invalid base58/bech32(m) address and private key test vectors.
+
+Dabn Coin: the templates use DBNC's prefixes (mainnet base58 90/85/218, bech32 HRPs dbnc,
+tdbnc and rdbnc). Signet keeps Bitcoin's test prefixes and "tb", as in src/kernel/chainparams.cpp.
+Bitcoin mainnet and regtest encodings are added to the invalid vectors: DBNC must reject them.
 '''
 
 from itertools import islice
@@ -18,13 +22,13 @@ from test_framework.script import OP_0, OP_1, OP_2, OP_3, OP_16, OP_DUP, OP_EQUA
 from test_framework.segwit_addr import bech32_encode, decode_segwit_address, convertbits, CHARSET, Encoding  # noqa: E402
 
 # key types
-PUBKEY_ADDRESS = 0
-SCRIPT_ADDRESS = 5
+PUBKEY_ADDRESS = 90
+SCRIPT_ADDRESS = 85
 PUBKEY_ADDRESS_TEST = 111
 SCRIPT_ADDRESS_TEST = 196
 PUBKEY_ADDRESS_REGTEST = 111
 SCRIPT_ADDRESS_REGTEST = 196
-PRIVKEY = 128
+PRIVKEY = 218
 PRIVKEY_TEST = 239
 PRIVKEY_REGTEST = 239
 
@@ -62,22 +66,22 @@ templates = [
 # templates for valid bech32 sequences
 bech32_templates = [
   # hrp, version, witprog_size, metadata, encoding, output_prefix
-  ('bc',    0, 20, (False, 'main',    None, True), Encoding.BECH32,  p2wpkh_prefix),
-  ('bc',    0, 32, (False, 'main',    None, True), Encoding.BECH32,  p2wsh_prefix),
-  ('bc',    1, 32, (False, 'main',    None, True), Encoding.BECH32M, p2tr_prefix),
-  ('bc',    2,  2, (False, 'main',    None, True), Encoding.BECH32M, (OP_2, 2)),
-  ('tb',    0, 20, (False, 'test',    None, True), Encoding.BECH32,  p2wpkh_prefix),
-  ('tb',    0, 32, (False, 'test',    None, True), Encoding.BECH32,  p2wsh_prefix),
-  ('tb',    1, 32, (False, 'test',    None, True), Encoding.BECH32M, p2tr_prefix),
-  ('tb',    3, 16, (False, 'test',    None, True), Encoding.BECH32M, (OP_3, 16)),
+  ('dbnc',  0, 20, (False, 'main',    None, True), Encoding.BECH32,  p2wpkh_prefix),
+  ('dbnc',  0, 32, (False, 'main',    None, True), Encoding.BECH32,  p2wsh_prefix),
+  ('dbnc',  1, 32, (False, 'main',    None, True), Encoding.BECH32M, p2tr_prefix),
+  ('dbnc',  2,  2, (False, 'main',    None, True), Encoding.BECH32M, (OP_2, 2)),
+  ('tdbnc', 0, 20, (False, 'test',    None, True), Encoding.BECH32,  p2wpkh_prefix),
+  ('tdbnc', 0, 32, (False, 'test',    None, True), Encoding.BECH32,  p2wsh_prefix),
+  ('tdbnc', 1, 32, (False, 'test',    None, True), Encoding.BECH32M, p2tr_prefix),
+  ('tdbnc', 3, 16, (False, 'test',    None, True), Encoding.BECH32M, (OP_3, 16)),
   ('tb',    0, 20, (False, 'signet',  None, True), Encoding.BECH32,  p2wpkh_prefix),
   ('tb',    0, 32, (False, 'signet',  None, True), Encoding.BECH32,  p2wsh_prefix),
   ('tb',    1, 32, (False, 'signet',  None, True), Encoding.BECH32M, p2tr_prefix),
   ('tb',    3, 32, (False, 'signet',  None, True), Encoding.BECH32M, (OP_3, 32)),
-  ('bcrt',  0, 20, (False, 'regtest', None, True), Encoding.BECH32,  p2wpkh_prefix),
-  ('bcrt',  0, 32, (False, 'regtest', None, True), Encoding.BECH32,  p2wsh_prefix),
-  ('bcrt',  1, 32, (False, 'regtest', None, True), Encoding.BECH32M, p2tr_prefix),
-  ('bcrt', 16, 40, (False, 'regtest', None, True), Encoding.BECH32M, (OP_16, 40))
+  ('rdbnc', 0, 20, (False, 'regtest', None, True), Encoding.BECH32,  p2wpkh_prefix),
+  ('rdbnc', 0, 32, (False, 'regtest', None, True), Encoding.BECH32,  p2wsh_prefix),
+  ('rdbnc', 1, 32, (False, 'regtest', None, True), Encoding.BECH32M, p2tr_prefix),
+  ('rdbnc',16, 40, (False, 'regtest', None, True), Encoding.BECH32M, (OP_16, 40))
 ]
 # templates for invalid bech32 sequences
 bech32_ng_templates = [
@@ -85,20 +89,39 @@ bech32_ng_templates = [
   ('tc',    0, 20, Encoding.BECH32,  False, False, False),
   ('bt',    1, 32, Encoding.BECH32M, False, False, False),
   ('tb',   17, 32, Encoding.BECH32M, False, False, False),
-  ('bcrt',  3,  1, Encoding.BECH32M, False, False, False),
-  ('bc',   15, 41, Encoding.BECH32M, False, False, False),
+  ('rdbnc', 3,  1, Encoding.BECH32M, False, False, False),
+  ('dbnc', 15, 41, Encoding.BECH32M, False, False, False),
   ('tb',    0, 16, Encoding.BECH32,  False, False, False),
-  ('bcrt',  0, 32, Encoding.BECH32,  True,  False, False),
-  ('bc',    0, 16, Encoding.BECH32,  True,  False, False),
-  ('tb',    0, 32, Encoding.BECH32,  False, True,  False),
-  ('bcrt',  0, 20, Encoding.BECH32,  False, False, True),
-  ('bc',    0, 20, Encoding.BECH32M, False, False, False),
+  ('rdbnc', 0, 32, Encoding.BECH32,  True,  False, False),
+  ('dbnc',  0, 16, Encoding.BECH32,  True,  False, False),
+  ('tdbnc', 0, 32, Encoding.BECH32,  False, True,  False),
+  ('rdbnc', 0, 20, Encoding.BECH32,  False, False, True),
+  ('dbnc',  0, 20, Encoding.BECH32M, False, False, False),
   ('tb',    0, 32, Encoding.BECH32M, False, False, False),
-  ('bcrt',  0, 20, Encoding.BECH32M, False, False, False),
-  ('bc',    1, 32, Encoding.BECH32,  False, False, False),
+  ('rdbnc', 0, 20, Encoding.BECH32M, False, False, False),
+  ('dbnc',  1, 32, Encoding.BECH32,  False, False, False),
   ('tb',    2, 16, Encoding.BECH32,  False, False, False),
-  ('bcrt', 16, 20, Encoding.BECH32,  False, False, False),
+  ('rdbnc',16, 20, Encoding.BECH32,  False, False, False),
 ]
+
+# Bitcoin mainnet and regtest encodings (valid in Bitcoin, invalid in every DBNC chain).
+# Bitcoin's testnet base58 prefixes and the "tb" HRP are left out: DBNC uses them too.
+bitcoin_templates = [
+  # prefix or hrp, version, payload size, encoding
+  ((0,),   None, 20, None),
+  ((5,),   None, 20, None),
+  ((128,), None, 32, None),
+  ('bc',   0,    20, Encoding.BECH32),
+  ('bc',   1,    32, Encoding.BECH32M),
+  ('bcrt', 0,    32, Encoding.BECH32),
+]
+
+def gen_bitcoin_vector(template):
+    '''Generate a valid Bitcoin mainnet or regtest vector'''
+    if isinstance(template[0], tuple):
+        suffix = bytearray([1]) if template[0] == (128,) and randbool() else bytearray()
+        return byte_to_base58(rand_bytes(size=template[2]) + suffix, template[0][0])
+    return bech32_encode(template[3], template[0], [template[1]] + convertbits(rand_bytes(size=template[2]), 8, 5))
 
 def is_valid(v):
     '''Check vector v for validity'''
@@ -119,7 +142,7 @@ def is_valid(v):
 
 def is_valid_bech32(v):
     '''Check vector v for bech32 validity'''
-    for hrp in ['bc', 'tb', 'bcrt']:
+    for hrp in ['dbnc', 'tdbnc', 'tb', 'rdbnc']:
         if decode_segwit_address(hrp, v) != (None, None):
             return True
     return False
@@ -238,6 +261,10 @@ def gen_invalid_vectors():
     # start with some manual edge-cases
     yield "",
     yield "x",
+    for template in bitcoin_templates:
+        val = gen_bitcoin_vector(template)
+        assert not is_valid(val)
+        yield val,
     glist = [gen_invalid_base58_vector, gen_invalid_bech32_vector]
     tlist = [templates, bech32_ng_templates]
     while True:
