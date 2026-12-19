@@ -1,0 +1,16 @@
+{
+    "autosave": true,
+    "cpu": true,
+    "opencl": false,
+    "cuda": false,
+    "pools": [
+        {
+            "algo": "rx/0",
+            "url": "127.0.0.1:3333",
+            "user": "PUT-YOUR-DBNC-ADDRESS-HERE.mypc",
+            "pass": "x",
+            "keepalive": true,
+            "tls": false
+        }
+    ]
+}

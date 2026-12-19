@@ -1,0 +1,112 @@
+/* Dabn Coin miner dashboard, in the Dabns Domain style. */
+:root {
+  --bg: #1e1a14;
+  --panel: #2b251c;
+  --edge: #6b5e4a;
+  --text: #d8c8a8;
+  --bright: #f3e6c8;
+  --muted: #9a8d75;
+  --gold: #ffcf3f;
+  --bad: #ff9a7a;
+  --good: #b5d98a;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg); color: var(--text);
+  font-family: Georgia, "Times New Roman", serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+a { color: var(--gold); }
+code { color: var(--gold); font-size: 0.95em; }
+
+.top {
+  display: flex; align-items: center; gap: 14px;
+  padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) 12px max(18px, env(safe-area-inset-left));
+  border-bottom: 2px solid var(--edge);
+  background: linear-gradient(#2b251c, #1e1a14);
+}
+.logo { width: 64px; height: 64px; flex: none; filter: drop-shadow(0 3px 0 #000); }
+.brand { flex: 1; min-width: 0; }
+h1 {
+  margin: 0; color: var(--gold); font-size: clamp(26px, 6vw, 40px); letter-spacing: 0.06em;
+  text-shadow: 0 2px 0 #000;
+}
+.sub { margin: 2px 0 0; color: var(--text); font-size: 15px; }
+.live {
+  font-size: 13px; color: var(--muted); border: 1px solid var(--edge); border-radius: 999px;
+  padding: 4px 10px; white-space: nowrap;
+}
+.live.on { color: var(--good); border-color: #4f6a35; }
+.live.off { color: var(--bad); border-color: #7a4535; }
+
+main { max-width: 1100px; margin: 0 auto; padding: 18px max(14px, env(safe-area-inset-right)) 8px max(14px, env(safe-area-inset-left)); }
+
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.tile {
+  background: var(--panel); border: 2px solid var(--edge); border-radius: 10px;
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; min-width: 0;
+}
+.tile .label { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.tile .value { font-size: 24px; font-weight: bold; color: var(--gold); text-shadow: 0 1px 0 #000; overflow-wrap: anywhere; }
+.tile .hint { font-size: 12px; color: var(--muted); min-height: 1em; }
+
+.panel {
+  background: var(--panel); border: 2px solid var(--edge); border-radius: 10px;
+  padding: 16px 18px; margin-bottom: 14px; color: var(--bright);
+}
+.panel[hidden] { display: none; }
+h2 { margin: 0 0 10px; color: var(--gold); letter-spacing: 0.04em; font-size: 20px; }
+h3 { margin: 14px 0 6px; color: var(--gold); font-size: 15px; }
+.note {
+  margin: 0 0 12px; padding: 8px 12px; border: 1px solid var(--gold); border-radius: 6px;
+  background: rgba(255, 207, 63, 0.07); color: var(--bright); font-size: 15px;
+}
+.note b { color: var(--gold); }
+.small { font-size: 14px; color: var(--text); line-height: 1.45; margin: 8px 0; }
+.tiny { font-size: 12px; color: var(--muted); text-align: center; margin: 6px 0 18px; }
+
+label { display: block; font-size: 15px; }
+input {
+  display: block; width: 100%; margin-top: 6px;
+  font: 17px Georgia, serif; padding: 9px 11px;
+  background: var(--bg); color: var(--gold);
+  border: 1px solid var(--edge); border-radius: 6px;
+}
+input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
+
+pre {
+  margin: 0; padding: 10px 12px; background: var(--bg); color: var(--bright);
+  border: 1px solid var(--edge); border-radius: 6px;
+  font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  white-space: pre-wrap; word-break: break-all;
+}
+
+button.wide {
+  width: 100%; margin-top: 14px; padding: 10px; cursor: pointer;
+  font: bold 17px Georgia, serif; color: var(--bg);
+  background: linear-gradient(#ffd75a, #e0a81e); border: 1px solid #8f6a10; border-radius: 6px;
+}
+button.wide:active { background: linear-gradient(#e0a81e, #ffd75a); }
+
+.bar { height: 18px; background: var(--bg); border: 2px solid var(--edge); position: relative; overflow: hidden; }
+.fill { position: absolute; left: 3px; top: 3px; bottom: 3px; width: 0; max-width: calc(100% - 6px); background: var(--gold); transition: width 0.6s ease; }
+
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; color: var(--gold); font-weight: bold; padding: 6px 8px; border-bottom: 2px solid var(--edge); white-space: nowrap; }
+td { padding: 7px 8px; border-bottom: 1px solid #3d3527; white-space: nowrap; }
+tr.mine td { background: rgba(255, 207, 63, 0.08); }
+td.empty { color: var(--muted); text-align: center; white-space: normal; }
+td.mono, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+
+footer { padding-bottom: env(safe-area-inset-bottom); }
+
+@media (max-width: 520px) {
+  .logo { width: 48px; height: 48px; }
+  .live { display: none; }
+  .tile .value { font-size: 20px; }
+}

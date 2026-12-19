@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1e1a14">
+<title>Dabn Coin Miner</title>
+<link rel="icon" href="coin.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <img src="coin.svg" class="logo" alt="">
+  <div class="brand">
+    <h1>DABN COIN</h1>
+    <p class="sub">Solo mining gateway &middot; <span id="chain">connecting</span> &middot; for Windows PC</p>
+  </div>
+  <span id="live" class="live">connecting&hellip;</span>
+</header>
+
+<main>
+  <section class="tiles">
+    <div class="tile"><span class="label">Block height</span><span class="value" id="height">&ndash;</span></div>
+    <div class="tile"><span class="label">Network hashrate</span><span class="value" id="nethash">&ndash;</span></div>
+    <div class="tile"><span class="label">Difficulty</span><span class="value" id="difficulty">&ndash;</span><span class="hint">hashes per block</span></div>
+    <div class="tile"><span class="label">Block reward</span><span class="value" id="reward">&ndash;</span><span class="hint" id="fees"></span></div>
+    <div class="tile"><span class="label">Miners here</span><span class="value" id="miners">&ndash;</span><span class="hint" id="workers"></span></div>
+    <div class="tile"><span class="label">Gateway hashrate</span><span class="value" id="gwhash">&ndash;</span><span class="hint" id="found"></span></div>
+  </section>
+
+  <section class="panel">
+    <h2>Next halving</h2>
+    <div class="bar"><div id="halvingfill" class="fill"></div></div>
+    <p class="small" id="halvingtext"></p>
+    <p class="small" id="supplytext"></p>
+  </section>
+
+  <section class="panel" id="start">
+    <h2>Start mining</h2>
+    <p class="note">Dabn Coin is made for <b>Windows PCs</b>. An Android app is planned for later.</p>
+    <label>Your DBNC address
+      <input id="addr" placeholder="dbnc1&hellip;" autocomplete="off" autocapitalize="off" spellcheck="false">
+    </label>
+    <p class="small">Every block you find pays its whole reward, plus fees, straight to this address. The gateway never holds your coins.
+      Make an address in the Dabn Coin wallet (Receive) or with <code>dabncoin-cli getnewaddress</code>.</p>
+    <h3>CPU (best for RandomX)</h3>
+    <pre id="cmd-cpu"></pre>
+    <h3>AMD graphics card (OpenCL)</h3>
+    <pre id="cmd-amd"></pre>
+    <h3>NVIDIA graphics card (needs the xmrig-cuda plugin)</h3>
+    <pre id="cmd-nvidia"></pre>
+    <p class="small">DBNC uses RandomX (rx/0), so dedicated ASIC mining machines can't mine it. CPUs are fastest;
+      graphics cards work too but earn far less, so add them alongside your CPU rather than on their own.
+      Get XMRig for Windows (the <code>xmrig-&hellip;-windows-x64.zip</code> file) from
+      <a href="https://github.com/xmrig/xmrig/releases" rel="noopener">github.com/xmrig/xmrig/releases</a>, unzip it,
+      then run the command in a Command Prompt opened in that folder.
+      Add <code>.rigname</code> after your address to tell several computers apart.</p>
+    <button id="copy" class="wide">Copy CPU command</button>
+  </section>
+
+  <section class="panel" id="you" hidden>
+    <h2>Your miners</h2>
+    <p class="small" id="yousummary"></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Worker</th><th>Hashrate</th><th>Share diff</th><th>Shares</th><th>Last share</th></tr></thead>
+      <tbody id="youworkers"></tbody>
+    </table></div>
+  </section>
+
+  <section class="panel">
+    <h2>Miners on this gateway</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Address</th><th>Workers</th><th>Hashrate</th><th>Shares</th><th>Blocks</th><th>Last share</th></tr></thead>
+      <tbody id="minerrows"><tr><td colspan="6" class="empty">No miners yet. Be the first!</td></tr></tbody>
+    </table></div>
+  </section>
+
+  <section class="panel">
+    <h2>Blocks found here</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>Height</th><th>Block</th><th>Miner</th><th>Reward</th><th>When</th></tr></thead>
+      <tbody id="blockrows"><tr><td colspan="5" class="empty">No blocks found through this gateway yet.</td></tr></tbody>
+    </table></div>
+  </section>
+</main>
+
+<footer>
+  <p class="tiny">Dabns Domain &middot; Dabn Coin (DBNC) &middot; made for Windows PC, Android planned &middot; RandomX proof of work &middot; no premine</p>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

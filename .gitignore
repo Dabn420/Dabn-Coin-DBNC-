@@ -27,3 +27,10 @@ target/
 /guix-build-*
 
 /ci/scratch/
+
+# Dabn Coin mining gateway: local RandomX build and state
+mining/gateway/randomx-build/
+mining/gateway/librandomx.so
+mining/gateway/*.dll
+mining/gateway/gateway-*.json
+__pycache__/
