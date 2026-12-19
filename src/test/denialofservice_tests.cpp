@@ -154,7 +154,9 @@ BOOST_FIXTURE_TEST_CASE(stale_tip_peer_management, OutboundTest)
 
     const auto time_init{Now<NodeSeconds>()};
     FakeNodeClock clock{time_init};
-    const auto delta{3 * std::chrono::seconds{m_node.chainman->GetConsensus().nPowTargetSpacing} + 1s};
+    // The tip counts as stale after 3 block intervals, and PeerManager checks for that every
+    // 10 minutes. Bitcoin's 3 intervals (30 minutes) cover a check; Dabn Coin's (6 minutes) do not.
+    const auto delta{std::max<std::chrono::seconds>(3 * std::chrono::seconds{m_node.chainman->GetConsensus().nPowTargetSpacing}, 10min) + 1s};
     connman->Init(options);
     std::vector<CNode *> vNodes;
 

@@ -107,9 +107,10 @@ private:
 
 void HeadersGeneratorSetup::FindProofOfWork(CBlockHeader& starting_header)
 {
-    while (!CheckProofOfWork(starting_header.GetHash(), starting_header.nBits, Params().GetConsensus())) {
-        ++starting_header.nNonce;
-    }
+    // Dabn Coin: HeadersSyncState never checks proof of work itself (net_processing checks every
+    // header with HasValidProofOfWork before handing it over), and grinding the 30,000 headers
+    // below with RandomX would take about half an hour. So the headers are left unground.
+    (void)starting_header;
 }
 
 std::vector<CBlockHeader> HeadersGeneratorSetup::GenerateHeaders(

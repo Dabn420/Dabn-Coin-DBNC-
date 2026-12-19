@@ -41,6 +41,7 @@ add_executable(test_bitcoin
   compress_tests.cpp
   crypto_tests.cpp
   cuckoocache_tests.cpp
+  dbnc_tests.cpp
   dbwrapper_tests.cpp
   denialofservice_tests.cpp
   descriptor_tests.cpp

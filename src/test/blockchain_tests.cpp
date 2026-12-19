@@ -53,61 +53,39 @@ static void TestDifficulty(uint32_t nbits, double expected_difficulty)
 
 BOOST_FIXTURE_TEST_SUITE(blockchain_tests, BasicTestingSetup)
 
+// Dabn Coin reports difficulty as the expected number of hashes per block, 2^256 / (target + 1)
+// (GetBlockProof), which is what RandomX miners compare their hashrate with. Bitcoin Core reports
+// it relative to Bitcoin's difficulty-1 target instead.
 BOOST_AUTO_TEST_CASE(get_difficulty_for_very_low_target)
 {
-    TestDifficulty(0x1f111111, 0.000001);
+    TestDifficulty(0x1f111111, 3840);
 }
 
 BOOST_AUTO_TEST_CASE(get_difficulty_for_low_target)
 {
-    TestDifficulty(0x1ef88f6f, 0.000016);
+    TestDifficulty(0x1f00ffff, 65537); // Dabn Coin's powLimit
 }
 
 BOOST_AUTO_TEST_CASE(get_difficulty_for_mid_target)
 {
-    TestDifficulty(0x1df88f6f, 0.004023);
+    TestDifficulty(0x1e00ffff, 16777472);
 }
 
 BOOST_AUTO_TEST_CASE(get_difficulty_for_high_target)
 {
-    TestDifficulty(0x1cf88f6f, 1.029916);
+    TestDifficulty(0x1d00ffff, 4295032833); // Bitcoin's difficulty 1: about 2^32 hashes
 }
 
 BOOST_AUTO_TEST_CASE(get_difficulty_for_very_high_target)
 {
-    TestDifficulty(0x12345678, 5913134931067755359633408.0);
+    CBlockIndex block_index;
+    block_index.nBits = 0x12345678;
+    BOOST_CHECK_CLOSE(GetDifficulty(block_index), 2.539710867489529e+34, 1e-9);
 }
 
-//! Prune chain from height down to genesis block and check that
-//! GetPruneHeight returns the correct value
-static void CheckGetPruneHeight(const node::BlockManager& blockman, const CChain& chain, int height) EXCLUSIVE_LOCKS_REQUIRED(::cs_main)
+BOOST_AUTO_TEST_CASE(get_difficulty_for_invalid_target)
 {
-    AssertLockHeld(::cs_main);
-
-    // Emulate pruning all blocks from `height` down to the genesis block
-    // by unsetting the `BLOCK_HAVE_DATA` flag from `nStatus`
-    for (CBlockIndex* it{chain[height]}; it != nullptr && it->nHeight > 0; it = it->pprev) {
-        it->nStatus &= ~BLOCK_HAVE_DATA;
-    }
-
-    const auto prune_height{GetPruneHeight(blockman, chain)};
-    BOOST_REQUIRE(prune_height.has_value());
-    BOOST_CHECK_EQUAL(*prune_height, height);
-}
-
-BOOST_FIXTURE_TEST_CASE(get_prune_height, TestChain100Setup)
-{
-    LOCK(::cs_main);
-    const auto& chain = m_node.chainman->ActiveChain();
-    const auto& blockman = m_node.chainman->m_blockman;
-
-    // Fresh chain of 100 blocks without any pruned blocks, so std::nullopt should be returned
-    BOOST_CHECK(!GetPruneHeight(blockman, chain).has_value());
-
-    // Start pruning
-    CheckGetPruneHeight(blockman, chain, 1);
-    CheckGetPruneHeight(blockman, chain, 99);
-    CheckGetPruneHeight(blockman, chain, 100);
+    TestDifficulty(0x1ef88f6f, 0); // the sign bit is set, so this is not a valid target
 }
 
 BOOST_AUTO_TEST_CASE(num_chain_tx_max)

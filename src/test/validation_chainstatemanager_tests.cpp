@@ -207,6 +207,9 @@ BOOST_FIXTURE_TEST_CASE(chainstatemanager_ibd_exit_after_loading_blocks, ChainTe
             for (const bool tip_exists : {false, true}) {
                 for (const bool enough_work : {false, true}) {
                     for (const bool tip_recent : {false, true}) {
+                        // Dabn Coin has no minimum chain work until after launch (see doc/dbnc/LAUNCH.md),
+                        // so a tip can't have too little work and MinimumChainWork() - 1 would wrap around.
+                        if (!enough_work && chainman.MinimumChainWork() == 0) continue;
                         apply(cached_is_ibd, loading_blocks, tip_exists, enough_work, tip_recent);
                         const bool expected_ibd = cached_is_ibd && (loading_blocks || !tip_exists || !enough_work || !tip_recent);
                         BOOST_CHECK_EQUAL(chainman.IsInitialBlockDownload(), expected_ibd);
