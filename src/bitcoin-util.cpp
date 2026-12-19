@@ -15,6 +15,7 @@
 #include <compat/compat.h>
 #include <core_io.h>
 #include <crypto/sha256.h>
+#include <pow_randomx.h>
 #include <streams.h>
 #include <univalue.h>
 #include <util/exception.h>
@@ -103,7 +104,8 @@ static void grind_task(uint32_t nBits, CBlockHeader header, uint32_t offset, uin
     while (!found && header.nNonce < finish) {
         const uint32_t next = (finish - header.nNonce < 5000*step) ? finish : header.nNonce + 5000*step;
         do {
-            if (UintToArith256(header.GetHash()) <= target) {
+            if (found) return;
+            if (UintToArith256(dbnc::GetPoWHash(header, /*use_cache=*/false)) <= target) {
                 if (!found.exchange(true)) {
                     proposed_nonce = header.nNonce;
                 }

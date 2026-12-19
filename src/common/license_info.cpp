@@ -25,7 +25,7 @@ std::string CopyrightHolders(const std::string& strPrefix)
 
 std::string LicenseInfo()
 {
-    const std::string URL_SOURCE_CODE = "<https://github.com/bitcoin/bitcoin>";
+    const std::string URL_SOURCE_CODE = "<https://github.com/Dabn420/Dabn-Coin-DBNC->";
 
     return CopyrightHolders(strprintf(_("Copyright (C) %i-%i"), 2009, COPYRIGHT_YEAR).translated + " ") + "\n" +
            "\n" +
@@ -36,6 +36,8 @@ std::string LicenseInfo()
            "\n" +
            strprintf(_("The source code is available from %s."), URL_SOURCE_CODE).translated +
            "\n" +
+           "\n" +
+           "Dabn Coin (DBNC) is made for Windows PCs. An Android app is planned for later." + "\n" +
            "\n" +
            _("This is experimental software.") + "\n" +
            strprintf(_("Distributed under the MIT software license, see the accompanying file %s or %s"), "COPYING", "<https://opensource.org/license/MIT>").translated +

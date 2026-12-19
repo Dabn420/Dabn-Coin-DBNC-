@@ -156,5 +156,6 @@ void LogPackageVersion()
     version_string += " (release build)";
 #endif
     LogInfo(CLIENT_NAME " version %s", version_string);
+    LogInfo("Dabn Coin (DBNC) is made for Windows PCs; an Android app is planned for later.");
 }
 } // namespace init
