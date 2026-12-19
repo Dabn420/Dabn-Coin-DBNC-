@@ -198,10 +198,10 @@ public:
         assert(consensus.hashGenesisBlock == uint256{DBNC_MAIN_GENESIS_HASH});
         assert(genesis.hashMerkleRoot == uint256{DBNC_MAIN_GENESIS_MERKLE});
 
-        // DNS seeds and fixed seed nodes are added when the public network launches
-        // (see doc/dbnc/LAUNCH.md). Until then, connect with -addnode=<host>.
+        // No DNS seeds yet. The fixed seed nodes are the public DBNC nodes listed in
+        // contrib/seeds/nodes_main.txt (regenerate src/chainparamsseeds.h after changing it).
         vSeeds.clear();
-        vFixedSeeds.clear();
+        vFixedSeeds = std::vector<uint8_t>(std::begin(chainparams_seed_main), std::end(chainparams_seed_main));
 
         base58Prefixes[PUBKEY_ADDRESS] = std::vector<unsigned char>(1,90);  // "d..."
         base58Prefixes[SCRIPT_ADDRESS] = std::vector<unsigned char>(1,85);  // "b..."

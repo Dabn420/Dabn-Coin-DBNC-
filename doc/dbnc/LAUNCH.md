@@ -45,21 +45,26 @@ first block is found, then restart it without that option.
 
 ## 4. Seed nodes
 
-New nodes need to find each other. Rent two or three small always-on servers (any VPS with a
-public IP and 2 GB of memory) in different places, and on each run:
+New nodes need to find each other. Since v1.0.1 the client has three **fixed seed nodes** built in:
+three phones running the DBNC Node app (`android/`) on one home connection, each with its own
+forwarded port:
 
-```
-dabncoind -daemon -listen=1
-```
+| Seed | Device |
+|---|---|
+| `76.135.37.18:24200` | Galaxy A20 |
+| `76.135.37.18:24201` | Note 9 #1 |
+| `76.135.37.18:24202` | Note 9 #2 |
 
-with port **24200** open in the firewall. Then either:
+The list lives in `contrib/seeds/nodes_main.txt`; after changing it, regenerate the C++ file with
+`cd contrib/seeds && python3 generate-seeds.py . > ../../src/chainparamsseeds.h` and make a new
+release. The main network has no DNS seeds, so the client uses the fixed seeds right away
+(`-dnsseed` is turned off automatically).
 
-- create DNS names that point at those servers (for example `seed1.example.org`, an ordinary
-  A record per server) and add them in `src/kernel/chainparams.cpp` under `CMainParams` with
-  `vSeeds.emplace_back("seed1.example.org.");`, or
-- publish the addresses and ask people to add `addnode=seed1.example.org:24200` to `dabncoin.conf`.
-
-The first way needs no work from users, so do it before building the release.
+The home address is dynamic: if the internet provider changes it, update the list and release
+again, or add a DNS name (a dynamic DNS service such as Duck DNS) under `CMainParams` with
+`vSeeds.emplace_back("<name>.");`. More seeds in other places (any always-on computer or small
+server with port 24200 open) make the network sturdier. To check from outside that the seeds
+answer, run the **Check public nodes** workflow in GitHub Actions.
 
 ## 5. The mining gateway
 

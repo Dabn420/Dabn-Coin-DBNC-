@@ -8,6 +8,7 @@ on:
       nodes:
         description: Nodes to check (host:port, separated by spaces)
         required: true
+        default: "76.135.37.18:24200 76.135.37.18:24201 76.135.37.18:24202"
 
 permissions:
   contents: read
@@ -32,3 +33,53 @@ jobs:
             sed 's/^/- /' result.txt
           } >> "$GITHUB_STEP_SUMMARY"
           exit $status
+
+  fresh-node:
+    # Starts the latest Windows build with an empty data folder and no settings, the way a new
+    # user would, and checks that it finds the network through the built-in seed nodes.
+    name: Fresh install finds the network
+    runs-on: windows-latest
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - name: Get the latest Windows build
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" -w windows.yml -b main -s success -L 1 --json databaseId -q '.[0].databaseId')
+          echo "Windows build run: $id"
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n dabncoin-windows-x64 -D dist
+          ls dist/dabncoin-windows-x64
+      - name: Start a node with an empty data folder and wait for blocks
+        shell: bash
+        run: |
+          bin=dist/dabncoin-windows-x64
+          d="$RUNNER_TEMP/dbnc"
+          mkdir -p "$d"
+          "$bin/dabncoind.exe" -datadir="$d" -printtoconsole=0 &
+          cli() { "$bin/dabncoin-cli.exe" -datadir="$d" "$@"; }
+          blocks=0
+          for i in $(seq 1 36); do
+            sleep 5
+            blocks=$(cli getblockcount 2>/dev/null || echo 0)
+            peers=$(cli getconnectioncount 2>/dev/null || echo 0)
+            echo "after $((i*5))s: block $blocks, $peers peers"
+            [ "$blocks" -gt 0 ] && [ "$peers" -gt 0 ] && break
+          done
+          sleep 10
+          version=$(cli getnetworkinfo | grep -m1 '"subversion"')
+          peerlist=$(cli getpeerinfo | grep '"addr"')
+          blocks=$(cli getblockcount)
+          grep -E "dnsseed|fixed seeds" "$d/debug.log" || true
+          {
+            echo "### Fresh install"
+            echo
+            echo "- Node: $version"
+            echo "- Synced to block $blocks"
+            echo "- Peers:"
+            echo "$peerlist" | sed 's/^ */  - /'
+          } >> "$GITHUB_STEP_SUMMARY"
+          cli stop
+          [ "$blocks" -gt 0 ]

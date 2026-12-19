@@ -872,6 +872,12 @@ void InitParameterInteraction(ArgsManager& args)
             LogInfo("parameter interaction: -onlynet excludes IPv4 and IPv6 -> setting -dnsseed=0\n");
         }
     }
+
+    // Dabn Coin: the main network has no DNS seeds, only the fixed seed nodes built into the
+    // client. Use them right away instead of waiting a minute for DNS seeds that don't exist.
+    if (Params().GetChainType() == ChainType::MAIN && Params().DNSSeeds().empty() && args.SoftSetBoolArg("-dnsseed", false)) {
+        LogInfo("parameter interaction: no DNS seeds for this network -> setting -dnsseed=0\n");
+    }
 }
 
 /**

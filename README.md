@@ -37,10 +37,9 @@ repository's Actions tab. See [doc/dbnc/WINDOWS.md](doc/dbnc/WINDOWS.md#getting-
 
 ## Status
 
-The software is complete and tested on a private test network, but **the main network has not
-launched yet**: there are no public seed nodes, and the genesis block will be mined again with
-the real launch date. The steps are in [doc/dbnc/LAUNCH.md](doc/dbnc/LAUNCH.md). Coins mined on
-the testnet are for testing only.
+The main network launched on 19 December 2026. Three public seed nodes (phones running the DBNC
+Node app) are built into the client from v1.0.1; see [doc/dbnc/LAUNCH.md](doc/dbnc/LAUNCH.md#4-seed-nodes).
+DBNC's BIP44 coin type is 4200 (requested in SLIP-0044). Coins mined on the testnet are for testing only.
 
 ## What is in this repository
 
