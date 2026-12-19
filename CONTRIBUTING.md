@@ -1,3 +1,7 @@
+> **Dabn Coin:** this is Bitcoin Core's contributor guide, kept because most of the code comes
+> from Bitcoin Core. To contribute to Dabn Coin, open an issue or a pull request at
+> <https://github.com/Dabn420/Dabn-Coin-DBNC->.
+
 Contributing to Bitcoin Core
 ============================
 

@@ -1,79 +1,101 @@
-Bitcoin Core integration/staging tree
-=====================================
+<p align="center"><img src="share/pixmaps/dabncoin128.png" width="96" alt="Dabn Coin"></p>
 
-https://bitcoincore.org
+# Dabn Coin (DBNC)
 
-For an immediately usable, binary version of the Bitcoin Core software, see
-https://bitcoincore.org/en/download/.
+> **Dabn Coin is made for Windows PCs.** The wallet, node and mining guide are for
+> 64-bit Windows 10 and 11. **An Android app is planned for later.**
 
-What is Bitcoin Core?
----------------------
+Dabn Coin is a proof-of-work cryptocurrency for the Dabns Domain community. Anyone can mine it
+with an ordinary PC using [XMRig](https://github.com/xmrig/xmrig): the CPU does most of the work, and
+graphics cards can help. It uses the RandomX algorithm, which is built for normal processors, so
+ASICs (dedicated mining machines) have no real advantage.
 
-Bitcoin Core connects to the Bitcoin peer-to-peer network to download and fully
-validate blocks and transactions. It also includes a wallet and graphical user
-interface, which can be optionally built.
+There is no premine. Every coin, including the first, is mined by the public.
 
-Further information about Bitcoin Core is available in the [doc folder](/doc).
+| | |
+|---|---|
+| Ticker | DBNC |
+| Block time | 2 minutes (about 720 blocks a day) |
+| Block reward | 50 DBNC, halving every 525,600 blocks (about every 2 years) |
+| Maximum supply | 52,560,000 DBNC (exactly 52,559,999.94; the 50 DBNC in the genesis block can never be spent) |
+| Smallest unit | 0.00000001 DBNC |
+| Mining algorithm | RandomX (`rx/0` in XMRig): CPU first, GPU possible, no ASIC advantage |
+| Difficulty | LWMA, adjusted every block from the last 90 blocks (3 hours) |
+| Addresses | `dbnc1…` (default), `d…` (legacy), `b…` (script) |
+| Ports | network 24200, RPC 24199 (testnet: 34200 and 34199) |
+| Premine | none |
 
-License
--------
+## For Windows users
 
-Bitcoin Core is released under the terms of the MIT license. See [COPYING](COPYING) for more
-information or see https://opensource.org/license/MIT.
+- **[Windows guide](doc/dbnc/WINDOWS.md)**: install the wallet, get an address, back up your wallet, and mine with XMRig.
+- **[start-mining.bat](mining/windows/start-mining.bat)**: put it next to `xmrig.exe`, fill in your address, double-click.
 
-Development Process
--------------------
+The Windows programs (`dabncoin-qt.exe` wallet, `dabncoind.exe` node and the
+`dabncoin-win64-setup.exe` installer) are built by the **Windows build** workflow in this
+repository's Actions tab. See [doc/dbnc/WINDOWS.md](doc/dbnc/WINDOWS.md#getting-the-programs).
 
-The `master` branch is regularly built (see `doc/build-*.md` for instructions) and tested, but it is not guaranteed to be
-completely stable. [Tags](https://github.com/bitcoin/bitcoin/tags) are created
-regularly from release branches to indicate new official, stable release versions of Bitcoin Core.
+## Status
 
-The https://github.com/bitcoin-core/gui repository is used exclusively for the
-development of the GUI. Its master branch is identical in all monotree
-repositories. Release branches and tags do not exist, so please do not fork
-that repository unless it is for development reasons.
+The software is complete and tested on a private test network, but **the main network has not
+launched yet**: there are no public seed nodes, and the genesis block will be mined again with
+the real launch date. The steps are in [doc/dbnc/LAUNCH.md](doc/dbnc/LAUNCH.md). Coins mined on
+the testnet are for testing only.
 
-The contribution workflow is described in [CONTRIBUTING.md](CONTRIBUTING.md)
-and useful hints for developers can be found in [doc/developer-notes.md](doc/developer-notes.md).
+## What is in this repository
 
-Testing
--------
+| Folder | What it is |
+|---|---|
+| `src/` | The node and wallet: Bitcoin Core v32.1 with Dabn Coin's rules (RandomX proof of work, LWMA difficulty, DBNC supply, branding) |
+| `src/randomx/` | RandomX v1.2.3 by tevador, the same hashing that XMRig runs |
+| `mining/gateway/` | A solo mining gateway: XMRig connects to it, and each block pays the miner who found it straight to their own address |
+| `mining/windows/` | `start-mining.bat` and an example XMRig `config.json` for Windows |
+| `contrib/dbnc/genesis.py` | Mines new genesis blocks (used once, at launch) |
+| `doc/dbnc/` | Dabn Coin guides: [Windows](doc/dbnc/WINDOWS.md), [launch checklist](doc/dbnc/LAUNCH.md), [technical details](doc/dbnc/TECHNICAL.md) |
+| `.github/workflows/windows.yml` | Builds the Windows programs and installer |
 
-Testing and code review is the bottleneck for development; we get more pull
-requests than we can review and test on short notice. Please be patient and help out by testing
-other people's pull requests, and remember this is a security-critical project where any mistake might cost people
-lots of money.
+## How the mining works
 
-### Automated Testing
+Miners run stock XMRig and point it at a **mining gateway** with their DBNC address as the
+username. The gateway asks a Dabn Coin node for work, hands it to XMRig, checks the results and
+sends any winning block to the network. The reward goes directly to the miner's own address: the
+gateway never holds anyone's coins. Its web dashboard, in the Dabns Domain style, shows the
+network, the halving countdown and each miner's speed. See [mining/README.md](mining/README.md).
 
-Developers are strongly encouraged to write [unit tests](src/test/README.md) for new code, and to
-submit new unit tests for old code. Unit tests can be compiled and run
-(assuming they weren't disabled during the generation of the build system) with: `ctest`. Further details on running
-and extending unit tests can be found in [/src/test/README.md](/src/test/README.md).
+## What gives DBNC value
 
-There are also [regression and integration tests](/test), written
-in Python.
-These tests can be run (if the [test dependencies](/test) are installed) with: `build/test/functional/test_runner.py`
-(assuming `build` is your build directory).
+Nothing guarantees a coin's value. A coin is worth what people will give for it, and that comes from:
 
-The CI (Continuous Integration) systems make sure that every pull request is tested on Windows, Linux, and macOS.
-The CI must pass on all commits before merge to avoid unrelated CI failures on new pull requests.
+- **Scarcity you can check:** only 52.56 million DBNC can ever exist, on a fixed public schedule.
+- **Real cost to make:** each coin costs electricity and hardware time to mine.
+- **Use:** people accepting DBNC for something they want: in-game items on Dabns Domain, services, trades between members.
+- **Trust and fairness:** no premine, open source code, and a network no single person controls.
+- **Liquidity:** being easy to buy and sell, for example on an exchange, once there is demand.
 
-### Manual Quality Assurance (QA) Testing
+A small new proof-of-work coin can be attacked by anyone who rents more hashing power than the
+whole network has (a "51% attack"), so encourage many people to mine and wait for several
+confirmations (for example 10 blocks, about 20 minutes) before treating a large payment as final.
+If DBNC will be sold or promoted as an investment, get advice on the rules where you live.
 
-Changes should be tested by somebody other than the developer who wrote the
-code. This is especially important for large or high-risk changes. It is useful
-to add a test plan to the pull request description if testing the changes is
-not straightforward.
+## Building
 
-Translations
-------------
+The Windows build is automated by the workflow above. To build the node yourself on Linux (for a
+seed node or a mining gateway server):
 
-Changes to translations as well as new translations can be submitted to
-[Bitcoin Core's Transifex page](https://explore.transifex.com/bitcoin/bitcoin/).
+```
+sudo apt install build-essential cmake pkgconf python3 libevent-dev libboost-dev libsqlite3-dev libzmq3-dev
+cmake -B build -DBUILD_GUI=OFF -DENABLE_IPC=OFF
+cmake --build build -j$(nproc)
+build/bin/dabncoind -version
+```
 
-Translations are periodically pulled from Transifex and merged into the git repository. See the
-[translation process](doc/translation_process.md) for details on how this works.
+For the wallet window add `-DBUILD_GUI=ON` (needs `qt6-base-dev qt6-tools-dev qt6-l10n-tools libqrencode-dev`).
+The general Bitcoin Core build notes in [doc/](doc/) also apply; the programs are named
+`dabncoind`, `dabncoin-qt`, `dabncoin-cli`, `dabncoin-wallet`, `dabncoin-tx` and `dabncoin-util`.
 
-**Important**: We do not accept translation changes as GitHub pull requests because the next
-pull from Transifex would automatically overwrite them again.
+## Credits and license
+
+Dabn Coin is built on [Bitcoin Core](https://github.com/bitcoin/bitcoin) v32.1 and
+[RandomX](https://github.com/tevador/RandomX) v1.2.3. Both are open source (MIT and BSD-3-Clause),
+and their copyright notices are kept. Dabn Coin is released under the MIT license; see [COPYING](COPYING).
+
+This is experimental software: use it at your own risk, and back up your wallet.

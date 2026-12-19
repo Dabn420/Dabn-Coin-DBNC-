@@ -1,20 +1,21 @@
-# Security Policy
+# Security policy
 
-## Supported Versions
+## Reporting a problem
 
-See our website for versions of Bitcoin Core that are currently supported with
-security updates: https://bitcoincore.org/en/lifecycle/#schedule
+Please report security problems in Dabn Coin **privately**, not in a public issue:
 
-## Reporting a Vulnerability
+- On GitHub, open the repository's **Security** tab and choose **Report a vulnerability**
+  (the repository owner turns this on under Settings > Code security > Private vulnerability reporting), or
+- contact the repository owner, Dabn420, directly on GitHub.
 
-To report security issues send an email to security@bitcoincore.org (not for support).
+Say what is affected (wallet, node, mining gateway, dashboard), how to reproduce it, and what an
+attacker could do with it.
 
-The following keys may be used to communicate sensitive information to developers:
+If the problem is in code Dabn Coin inherits unchanged from Bitcoin Core, please also report it
+to Bitcoin Core as described in their
+[security policy](https://github.com/bitcoin/bitcoin/blob/master/SECURITY.md), since it may
+affect them too. Problems in RandomX itself go to <https://github.com/tevador/RandomX>.
 
-| Name | Fingerprint |
-|------|-------------|
-| Michael Ford | E777 299F C265 DD04 7930  70EB 944D 35F9 AC3D B76A |
-| Ava Chow | 1528 1230 0785 C964 44D3  334D 1756 5732 E08E 5E41 |
-| Niklas Gögge | 2CBB F208 E594 BF43 9B5F 276C 7465 CFFF 6793 242E |
+## Supported versions
 
-You can import a key by running the following command with that individual’s fingerprint: `gpg --keyserver hkps://keys.openpgp.org --recv-keys "<fingerprint>"` Ensure that you put quotes around fingerprints containing spaces.
+Only the newest Dabn Coin release receives security fixes.
