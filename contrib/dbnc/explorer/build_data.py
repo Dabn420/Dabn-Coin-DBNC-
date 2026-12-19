@@ -247,8 +247,10 @@ def main():
     mempool = rpc("getrawmempool", True)
     pending = sorted(({"txid": k, "vsize": v["vsize"], "fee": sats(v["fees"]["base"]), "time": v["time"]}
                       for k, v in mempool.items()), key=lambda x: -x["time"])[:50]
-    span = block_times[-1] - block_times[max(0, len(block_times) - 101)] if len(block_times) > 1 else 0
-    nspan = min(100, len(block_times) - 1)
+    # average over the last 100 blocks, leaving out the genesis block (its date is set by hand)
+    first = max(1, len(block_times) - 101)
+    nspan = len(block_times) - 1 - first
+    span = block_times[-1] - block_times[first] if nspan > 0 else 0
     try:
         hashps = float(rpc("getnetworkhashps", 30))
     except Exception:  # noqa: BLE001
