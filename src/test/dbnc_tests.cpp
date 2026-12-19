@@ -184,20 +184,20 @@ BOOST_AUTO_TEST_CASE(randomx_proof_of_work)
 
     // Known answer, computed independently by mining/gateway/dbncpow.py.
     BOOST_CHECK_EQUAL(dbnc::GetPoWHash(header, /*use_cache=*/false),
-                      uint256{"000037445f14ea8ce1596ed80527adec757013b7c7d33bd8e883dc5d86f45c03"});
+                      uint256{"0000d5d9065893a2222033bb7a6d0b853d8a8416b030cf9b491b2a166538a45c"});
     BOOST_CHECK(CheckProofOfWork(header, consensus, /*use_cache=*/false));
 
     // The block ID is SHA256d; the proof of work is RandomX. They are different hashes.
     BOOST_CHECK(dbnc::GetPoWHash(header, /*use_cache=*/false) != header.GetHash());
 
-    // Nonce 139 does not meet the target.
-    header.nNonce = 139;
+    // Nonce 34243 does not meet the target.
+    header.nNonce = 34243;
     BOOST_CHECK_EQUAL(dbnc::GetPoWHash(header, /*use_cache=*/false),
-                      uint256{"5f9b5e55b2f4555d7e549b3662cb200ee6acba7410c07e7f1f95fe73172f041e"});
+                      uint256{"8fc8051cd3873f9f28cc421c43f514bbe4fae5d9a74211c70e0d446319c85fff"});
     BOOST_CHECK(!CheckProofOfWork(header, consensus, /*use_cache=*/false));
 
     // A target easier than powLimit is refused before any hashing.
-    header.nNonce = 140;
+    header.nNonce = 34244;
     header.nBits = 0x2000ffff;
     BOOST_CHECK(!CheckProofOfWork(header, consensus, /*use_cache=*/false));
 }
