@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dabn Coin (DBNC) · Dabns Domain</title>
+<meta name="description" content="Dabn Coin (DBNC): a fair-launch, CPU-mined cryptocurrency from Dabns Domain. 4.2 DBNC per block, 2-minute blocks, RandomX mining, no premine.">
+<link rel="icon" href="assets/favicon.png">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="./"><img src="assets/dbnc.png" alt=""><span>DABN COIN</span></a>
+    <nav class="nav">
+      <a href="explorer/">Explorer</a>
+      <a href="#download">Download</a>
+      <a href="#mine">Mine</a>
+      <a href="#node">Run a node</a>
+      <a href="https://github.com/Dabn420/Dabn-Coin-DBNC-">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1>DABN COIN<small>DBNC · a cryptocurrency from Dabns Domain</small></h1>
+      <p>Mined by anyone with a regular computer. No premine, no company, no sign-up: install the wallet, press
+        Start, and every block you find pays <b class="gold">4.2 DBNC</b> to your own wallet.</p>
+      <div class="actions">
+        <a class="btn" href="#download">⬇ Download for Windows</a>
+        <a class="btn ghost" href="explorer/">Open the explorer</a>
+      </div>
+    </div>
+    <img class="coin" src="assets/dbnc.png" alt="Dabn Coin">
+  </div>
+
+  <div class="live" id="live">
+    <div class="tile"><div class="k">Blocks</div><div class="v" id="l-height">–</div><div class="s" id="l-time">&nbsp;</div></div>
+    <div class="tile"><div class="k">Coins mined so far</div><div class="v" id="l-supply">–</div><div class="s">of 420,420,000 DBNC</div></div>
+    <div class="tile"><div class="k">Network speed</div><div class="v" id="l-hash">–</div><div class="s" id="l-avg">&nbsp;</div></div>
+    <div class="tile"><div class="k">Difficulty</div><div class="v" id="l-diff">–</div><div class="s" id="l-upd">&nbsp;</div></div>
+  </div>
+
+  <section id="about">
+    <h2>The coin</h2>
+    <div class="grid3">
+      <div class="panel fact"><b>4.2 DBNC</b><span>for every block, with no halvings, until block 100,100,000</span></div>
+      <div class="panel fact"><b>2 minutes</b><span>per block; the difficulty adjusts every block</span></div>
+      <div class="panel fact"><b>420,420,000</b><span>DBNC ever, paid out over about 381 years</span></div>
+      <div class="panel fact"><b>RandomX</b><span>mining made for ordinary computer processors (CPUs)</span></div>
+      <div class="panel fact"><b>Fair launch</b><span>started 19 December 2026 with no premine: every coin is mined</span></div>
+      <div class="panel fact"><b>Bitcoin Core</b><span>built on Bitcoin Core v32.1: SegWit, Taproot, the same wallet</span></div>
+    </div>
+  </section>
+
+  <section id="download">
+    <h2>Download</h2>
+    <div class="grid2">
+      <div class="panel">
+        <h3>Windows</h3>
+        <p>One installer with the wallet, the node and <b>DBNC Miner</b>. It finds the network by itself.</p>
+        <div class="dl">
+          <a class="btn" href="https://github.com/Dabn420/Dabn-Coin-DBNC-/releases/latest/download/dabncoin-win64-setup.exe">⬇ Dabn Coin installer (Windows 64-bit)</a>
+          <a class="btn ghost" href="https://github.com/Dabn420/Dabn-Coin-DBNC-/releases/latest/download/dabncoin-windows-x64.zip">Zip without installer</a>
+        </div>
+        <p class="small muted">Windows may warn about an unknown publisher: choose <i>More info → Run anyway</i>.
+          Check files against <a href="https://github.com/Dabn420/Dabn-Coin-DBNC-/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>.</p>
+      </div>
+      <div class="panel">
+        <h3>Android: DBNC Node</h3>
+        <p>Turns a spare Android phone (Android 9 or newer, 64-bit) into an always-on Dabn Coin node that helps keep
+          the network running.</p>
+        <div class="dl">
+          <a class="btn" href="https://github.com/Dabn420/Dabn-Coin-DBNC-/releases/latest/download/DBNC-Node.apk">⬇ DBNC Node for Android (APK)</a>
+          <a class="btn ghost" href="https://github.com/Dabn420/Dabn-Coin-DBNC-">Source code on GitHub</a>
+        </div>
+        <p class="small muted">Install the APK from your phone's Files app (allow "install unknown apps" when asked).</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="mine">
+    <h2>Mine DBNC</h2>
+    <div class="grid2">
+      <div class="panel">
+        <ol class="steps">
+          <li>Install Dabn Coin, open the <b>Dabn Coin</b> wallet and create a wallet. Give it a passphrase and <b>write it down</b>.</li>
+          <li>In the wallet, open <b>Receive</b> and copy an address (it starts with dbnc1).</li>
+          <li>Open <b>DBNC Miner</b> from the desktop and paste the address into <b>Rewards go to</b>.</li>
+          <li>Press <b>Start mining</b>. The first time, it downloads XMRig, the miner program.</li>
+          <li>Every block you find adds 4.2 DBNC to your wallet. New coins can be spent after 100 more blocks (about 3 hours).</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>Good to know</h3>
+        <p>Mining is <b>solo</b>: whoever finds a block gets the whole 4.2 DBNC, so a faster computer finds blocks more
+          often. The <b>Processor use</b> slider keeps your PC usable while it mines.</p>
+        <p class="small muted">Antivirus programs often flag XMRig because it is a miner. DBNC Miner checks the official
+          download before using it.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="node">
+    <h2>Run a node</h2>
+    <div class="grid2">
+      <div class="panel">
+        <p>Every wallet is also a full node. Nodes that leave port <b>24200</b> open let new users join faster.</p>
+        <p>The network's first public nodes run on phones with the <b>DBNC Node</b> app and are built into the
+          software, so a new install connects by itself.</p>
+      </div>
+      <div class="panel">
+        <div class="kv small">
+          <div>Network port</div><div>24200</div>
+          <div>Address prefix</div><div>dbnc1… (legacy: d…, b…)</div>
+          <div>BIP44 coin type</div><div>4200</div>
+          <div>Genesis block</div><div class="mono">8949d801…668e5145</div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    Dabn Coin is open source (MIT) and comes with no warranty. Made by <span class="gold">Dabns Domain</span> ·
+    <a href="explorer/">Explorer</a> · <a href="https://github.com/Dabn420/Dabn-Coin-DBNC-">GitHub</a>
+  </div>
+</footer>
+
+<script src="assets/common.js"></script>
+<script>
+(async function live() {
+  try {
+    const s = await DBNC.json("data/stats.json");
+    document.getElementById("l-height").textContent = DBNC.num(s.height);
+    document.getElementById("l-time").textContent = "newest " + DBNC.ago(s.time);
+    document.getElementById("l-supply").textContent = DBNC.num(Math.floor(s.supply / 1e8)) + " DBNC";
+    document.getElementById("l-hash").textContent = DBNC.hashrate(s.hashps);
+    document.getElementById("l-avg").textContent = s.avg_block_seconds ? "blocks every " + Math.round(s.avg_block_seconds) + " s lately" : " ";
+    document.getElementById("l-diff").textContent = DBNC.num(s.difficulty, s.difficulty < 100 ? 4 : 0);
+    document.getElementById("l-upd").textContent = "updated " + DBNC.ago(s.updated);
+  } catch (e) {
+    document.getElementById("l-time").textContent = "live numbers unavailable";
+  }
+  setTimeout(live, 60000);
+})();
+</script>
+</body>
+</html>

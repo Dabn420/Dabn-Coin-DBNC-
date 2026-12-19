@@ -1,0 +1,103 @@
+# Publishes the Dabn Coin website and block explorer (site/) on GitHub Pages.
+#
+# Every ~10 minutes a DBNC node starts on GitHub's servers with the chain saved by the last run,
+# catches up from the public seed nodes, and contrib/dbnc/explorer/build_data.py writes the
+# explorer's data into site/data/. The node program is built only when the source changes.
+#
+# One-time setup: repository Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+name: Website and explorer
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - "contrib/dbnc/explorer/**"
+      - ".github/workflows/pages.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Runtime libraries
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libevent-dev libboost-dev >/dev/null
+
+      - name: Node program (cached)
+        id: nodebin
+        uses: actions/cache@v4
+        with:
+          path: node-bin
+          key: dabncoind-linux-${{ hashFiles('src/**', 'CMakeLists.txt', 'cmake/**') }}
+
+      - name: Build the node program (only after source changes)
+        if: steps.nodebin.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get install -y -qq build-essential cmake pkgconf >/dev/null
+          cmake -B build -DCMAKE_BUILD_TYPE=Release -DBUILD_GUI=OFF -DENABLE_WALLET=OFF -DENABLE_IPC=OFF \
+            -DWITH_ZMQ=OFF -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF -DBUILD_CLI=OFF -DBUILD_TX=OFF -DBUILD_UTIL=OFF \
+            -DBUILD_WALLET_TOOL=OFF -DENABLE_EXTERNAL_SIGNER=OFF -DWITH_CCACHE=OFF
+          cmake --build build --target bitcoind -j"$(nproc)"
+          mkdir -p node-bin
+          cp build/bin/dabncoind node-bin/
+          node-bin/dabncoind -version | head -1
+
+      - name: Restore the chain
+        uses: actions/cache/restore@v4
+        with:
+          path: chain
+          key: dbnc-chain-${{ github.run_id }}
+          restore-keys: dbnc-chain-
+
+      - name: Catch up with the network and build the explorer data
+        run: |
+          mkdir -p chain
+          rm -f chain/dabncoind.pid chain/.cookie
+          node-bin/dabncoind -datadir="$PWD/chain" -daemon -listen=0 -server=1 \
+            -rpcbind=127.0.0.1 -rpcallowip=127.0.0.1 -dbcache=100 -maxconnections=16
+          python3 contrib/dbnc/explorer/build_data.py --datadir chain --out site --wait-sync 300
+          grep -E "peer connected|fixed seeds" chain/debug.log | tail -5 || true
+
+      - name: Stop the node
+        if: always()
+        run: |
+          pkill -INT -x dabncoind || true
+          for i in $(seq 1 60); do pgrep -x dabncoind >/dev/null || break; sleep 1; done
+          tail -c 200000 chain/debug.log > chain/debug.tail 2>/dev/null && mv chain/debug.tail chain/debug.log || true
+
+      - name: Save the chain
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: chain
+          key: dbnc-chain-${{ github.run_id }}
+
+      - name: Package the site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish on GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

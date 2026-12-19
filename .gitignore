@@ -43,3 +43,8 @@ mining/launcher/*.log
 mining/launcher/xmrig-dbnc.json
 mining/launcher/gateway-*.json
 build-miner/
+
+# Explorer data, written by contrib/dbnc/explorer/build_data.py
+site/data/
+site/data.new/
+site/data.old/
