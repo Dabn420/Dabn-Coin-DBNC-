@@ -52,7 +52,7 @@ jobs:
           Write-Host "DBNC Miner version $version"
           # The gateway is loaded from its own files at run time, so list the modules it needs.
           $hidden = "argparse","asyncio","base64","collections","concurrent.futures","ctypes","ctypes.util",
-                    "hashlib","json","secrets","struct","urllib.error","urllib.request"
+                    "hashlib","io","json","secrets","struct","urllib.error","urllib.request","zipfile"
           $hiddenArgs = $hidden | ForEach-Object { "--hidden-import=$_" }
           pyinstaller --noconfirm --windowed --name "DBNC Miner" `
             --icon share/pixmaps/dabncoin.ico `
