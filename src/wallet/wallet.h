@@ -102,8 +102,9 @@ std::unique_ptr<interfaces::Handler> HandleLoadWallet(WalletContext& context, Lo
 void NotifyWalletLoaded(WalletContext& context, const std::shared_ptr<CWallet>& wallet);
 std::unique_ptr<WalletDatabase> MakeWalletDatabase(const std::string& name, const DatabaseOptions& options, DatabaseStatus& status, bilingual_str& error);
 
-//! -fallbackfee default
-inline constexpr CAmount DEFAULT_FALLBACK_FEE = 0;
+//! -fallbackfee default. Dabn Coin: on (2 sat/vB, 0.00002 DBNC/kvB) rather than off as in Bitcoin Core,
+//! because a young network has too few transactions for fee estimation and sending would otherwise fail.
+inline constexpr CAmount DEFAULT_FALLBACK_FEE{2'000};
 //! -discardfee default
 inline constexpr CAmount DEFAULT_DISCARD_FEE{10'000};
 //! -mintxfee default
