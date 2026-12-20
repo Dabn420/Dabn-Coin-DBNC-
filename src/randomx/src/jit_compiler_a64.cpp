@@ -33,6 +33,19 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "reciprocal.h"
 #include "virtual_memory.h"
 
+// Dabn Coin: iOS has no __clear_cache (what __builtin___clear_cache calls on Apple platforms);
+// sys_icache_invalidate does the same job. The JIT isn't used on iPhone, but it is still linked.
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#if TARGET_OS_IPHONE
+#include <libkern/OSCacheControl.h>
+#define RANDOMX_CLEAR_CACHE(begin, end) sys_icache_invalidate((begin), static_cast<size_t>((end) - (begin)))
+#endif
+#endif
+#ifndef RANDOMX_CLEAR_CACHE
+#define RANDOMX_CLEAR_CACHE(begin, end) __builtin___clear_cache((begin), (end))
+#endif
+
 namespace ARMV8A {
 
 constexpr uint32_t B           = 0x14000000;
@@ -99,7 +112,7 @@ JitCompilerA64::JitCompilerA64()
 	memcpy(code, (void*) randomx_program_aarch64, CodeSize);
 
 #ifdef __GNUC__
-	__builtin___clear_cache(reinterpret_cast<char*>(code), reinterpret_cast<char*>(code + CodeSize));
+	RANDOMX_CLEAR_CACHE(reinterpret_cast<char*>(code), reinterpret_cast<char*>(code + CodeSize));
 #endif
 }
 
@@ -170,7 +183,7 @@ void JitCompilerA64::generateProgram(Program& program, ProgramConfiguration& con
 	emit32(ARMV8A::EOR | 10 | (IntRegMap[config.readReg0] << 5) | (IntRegMap[config.readReg1] << 16), code, codePos);
 
 #ifdef __GNUC__
-	__builtin___clear_cache(reinterpret_cast<char*>(code + MainLoopBegin), reinterpret_cast<char*>(code + codePos));
+	RANDOMX_CLEAR_CACHE(reinterpret_cast<char*>(code + MainLoopBegin), reinterpret_cast<char*>(code + codePos));
 #endif
 }
 
@@ -227,7 +240,7 @@ void JitCompilerA64::generateProgramLight(Program& program, ProgramConfiguration
 	emit32(ARMV8A::ADD_IMM_HI | 2 | (2 << 5) | (imm_hi << 10), code, codePos);
 
 #ifdef __GNUC__
-	__builtin___clear_cache(reinterpret_cast<char*>(code + MainLoopBegin), reinterpret_cast<char*>(code + codePos));
+	RANDOMX_CLEAR_CACHE(reinterpret_cast<char*>(code + MainLoopBegin), reinterpret_cast<char*>(code + codePos));
 #endif
 }
 
@@ -345,7 +358,7 @@ void JitCompilerA64::generateSuperscalarHash(SuperscalarProgram(&programs)[N], s
 	codePos += p2 - p1;
 
 #ifdef __GNUC__
-	__builtin___clear_cache(reinterpret_cast<char*>(code + CodeSize), reinterpret_cast<char*>(code + codePos));
+	RANDOMX_CLEAR_CACHE(reinterpret_cast<char*>(code + CodeSize), reinterpret_cast<char*>(code + codePos));
 #endif
 }
 
