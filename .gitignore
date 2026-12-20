@@ -50,3 +50,4 @@ site/data.new/
 site/data.old/
 build-miner-host/
 build-miner-android/
+/build-ios-*/

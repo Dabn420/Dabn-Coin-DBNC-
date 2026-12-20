@@ -11,6 +11,10 @@
 
 #include <randomx.h>
 
+#if defined(__APPLE__)
+#include <TargetConditionals.h>
+#endif
+
 #include <cstring>
 #include <deque>
 #include <memory>
@@ -47,7 +51,12 @@ struct RandomXContext {
 std::unique_ptr<RandomXContext> MakeContext(const uint256& key)
 {
     // Prefer the JIT compiler (W^X), fall back to the interpreter if executable memory is refused.
+#if defined(__APPLE__) && TARGET_OS_IPHONE
+    // iPhone apps may not create executable memory, so the JIT can't run there: use the interpreter.
+    const randomx_flags detected{randomx_flags(randomx_get_flags() & ~RANDOMX_FLAG_JIT)};
+#else
     const randomx_flags detected{randomx_get_flags()};
+#endif
     for (const randomx_flags flags : {randomx_flags(detected | RANDOMX_FLAG_SECURE),
                                       randomx_flags(detected & ~(RANDOMX_FLAG_JIT | RANDOMX_FLAG_SECURE))}) {
         auto ctx{std::make_unique<RandomXContext>()};

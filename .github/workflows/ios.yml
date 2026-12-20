@@ -1,0 +1,54 @@
+# Builds DBNC Wallet for iPhone on GitHub's Macs (free for public repositories).
+#
+# Actions tab > "iPhone build" > "Run workflow". The node engine is built for the iPhone and for
+# the iPhone simulator; the results appear under "Artifacts" at the bottom of the run's page.
+name: iPhone build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: iphone-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    name: Node engine (${{ matrix.sdk }})
+    runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        sdk: [iphoneos, iphonesimulator]
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+          xcrun --sdk ${{ matrix.sdk }} --show-sdk-version
+
+      - name: Tools
+        run: brew install boost ccache || brew upgrade boost ccache || true
+
+      - uses: actions/cache@v4
+        with:
+          path: .ccache
+          key: ccache-ios-${{ matrix.sdk }}-${{ github.sha }}
+          restore-keys: ccache-ios-${{ matrix.sdk }}-
+
+      - name: Build the node for ${{ matrix.sdk }}
+        run: ios/build-node.sh ${{ matrix.sdk }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine-${{ matrix.sdk }}
+          path: ios/build/${{ matrix.sdk }}/libdbncnode.a
+          retention-days: 7

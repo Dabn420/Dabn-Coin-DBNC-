@@ -332,6 +332,20 @@ if(BUILD_DAEMON)
   )
   install_binary_component(bitcoind HAS_MANPAGE)
 endif()
+# Dabn Coin: the node as a static library for DBNC Wallet on iPhone. An iPhone app can't start
+# another program, so the app runs the node's main() (renamed dbnc_node_main) on its own thread.
+if(DBNC_IOS_NODE)
+  add_library(dabncoin_ios STATIC
+    dbnc_ios.cpp
+    init/bitcoind.cpp
+  )
+  target_link_libraries(dabncoin_ios
+    core_interface
+    bitcoin_node
+    $<TARGET_NAME_IF_EXISTS:bitcoin_wallet>
+  )
+endif()
+
 if(ENABLE_IPC AND BUILD_DAEMON)
   add_executable(bitcoin-node
     bitcoind.cpp
