@@ -71,6 +71,8 @@ public class MainActivity extends Activity {
         // The node runs unless it was switched off on this screen.
         if (Node.wanted(this)) NodeService.start(this);
         applyExtras(getIntent());
+        // Mining was switched on before this version had the warning: it stays off until accepted here.
+        if (Miner.prefs(this).getBoolean("mine", false) && !Miner.riskAccepted(this)) askRisk(this::showMining);
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -131,6 +133,9 @@ public class MainActivity extends Activity {
         e.apply();
         Toast.makeText(this, "Mining settings saved", Toast.LENGTH_SHORT).show();
         if (mineSwitch != null) showMining();
+        if (x.containsKey("mine") && yes(x.get("mine")) && !Miner.riskAccepted(this)) {
+            askRisk(this::showMining);
+        }
     }
 
     private static boolean yes(Object v) {
@@ -403,17 +408,10 @@ public class MainActivity extends Activity {
         mineSwitch.setTypeface(Typeface.SERIF, Typeface.BOLD);
         mineSwitch.setTextSize(16);
         mineSwitch.setOnCheckedChangeListener((b, on) -> {
-            if (on && !Miner.prefs(this).getBoolean("mine_risk_ok", false)) {
+            if (settingSwitch) return;
+            if (on && !Miner.riskAccepted(this)) {
                 b.setChecked(false);
-                new AlertDialog.Builder(this)
-                        .setTitle("Mining can damage your phone")
-                        .setMessage(RISK_TEXT + "\n\nTurn mining on anyway?")
-                        .setNegativeButton("Cancel", null)
-                        .setPositiveButton("I accept the risk", (d, w) -> {
-                            Miner.prefs(this).edit().putBoolean("mine_risk_ok", true).apply();
-                            b.setChecked(true);
-                        })
-                        .show();
+                askRisk(() -> b.setChecked(true));
                 return;
             }
             if (on && Miner.address(this).isEmpty()) {
@@ -570,6 +568,27 @@ public class MainActivity extends Activity {
         showMining();
     }
 
+    private boolean settingSwitch;
+    private AlertDialog riskDialog;
+
+    /** The damage warning. Mining stays off on this phone until someone taps "I accept the risk". */
+    private void askRisk(Runnable accepted) {
+        if (riskDialog != null && riskDialog.isShowing()) return;
+        riskDialog = new AlertDialog.Builder(this)
+                .setTitle("Mining can damage your phone")
+                .setMessage(RISK_TEXT + "\n\nTurn mining on anyway?")
+                .setCancelable(false)
+                .setNegativeButton("Cancel", (d, w) -> {
+                    Miner.prefs(this).edit().putBoolean("mine", false).apply();
+                    showMining();
+                })
+                .setPositiveButton("I accept the risk", (d, w) -> {
+                    Miner.prefs(this).edit().putBoolean("mine_risk_ok", true).apply();
+                    accepted.run();
+                })
+                .show();
+    }
+
     /** Shown in the Mining panel and when mining is first switched on. */
     static final String RISK_TEXT = "Mining runs your phone's processor flat out for hours. It makes the phone hot, "
             + "wears out the battery faster and can permanently damage the battery and the phone. You use mining "
@@ -630,7 +649,9 @@ public class MainActivity extends Activity {
     /** Settings part of the Mining panel. */
     private void showMining() {
         if (mineSwitch == null) return;
+        settingSwitch = true;
         mineSwitch.setChecked(Miner.enabled(this));
+        settingSwitch = false;
         chargeSwitch.setChecked(Miner.onlyCharging(this));
         int t = Miner.threads(this, phone);
         threadsView.setText(String.valueOf(t));

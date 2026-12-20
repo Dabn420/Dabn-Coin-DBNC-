@@ -74,7 +74,10 @@ final class Miner {
         return Node.prefs(ctx);
     }
 
-    static boolean enabled(Context ctx) { return prefs(ctx).getBoolean("mine", false); }
+    /** Mining runs only when it is switched on AND the damage warning was accepted on this phone. */
+    static boolean enabled(Context ctx) { return prefs(ctx).getBoolean("mine", false) && riskAccepted(ctx); }
+
+    static boolean riskAccepted(Context ctx) { return prefs(ctx).getBoolean("mine_risk_ok", false); }
 
     static String address(Context ctx) { return prefs(ctx).getString("mine_address", ""); }
 
