@@ -32,8 +32,8 @@ import java.util.Map;
  * to mine only while charging.
  */
 final class Miner {
-    /** Pause above this battery temperature (°C) and start again below RESUME_C. */
-    static final double HOT_C = 44.0, RESUME_C = 39.0;
+    /** Default battery temperatures (°C): pause mining above the first, start again below the second. */
+    static final int DEFAULT_HOT_C = 37, DEFAULT_RESUME_C = 31;
     private static final long REFRESH_MS = 30_000;
 
     // What the screen and the notification show.
@@ -87,6 +87,20 @@ final class Miner {
     static boolean onlyCharging(Context ctx) { return prefs(ctx).getBoolean("mine_charging", true); }
 
     static int blocksFound(Context ctx) { return prefs(ctx).getInt("mine_blocks", 0); }
+
+    /** Mining pauses when the battery is warmer than this (°C). */
+    static int hotC(Context ctx) { return prefs(ctx).getInt("mine_hot_c", DEFAULT_HOT_C); }
+
+    /** ...and starts again once it has cooled below this (°C). */
+    static int resumeC(Context ctx) { return Math.min(prefs(ctx).getInt("mine_resume_c", DEFAULT_RESUME_C), hotC(ctx) - 2); }
+
+    /** Checks and saves the two temperatures. Returns null when saved, or what is wrong. */
+    static String saveTemps(Context ctx, int hot, int resume) {
+        if (hot < 30 || hot > 50) return "Pick a pause temperature between 30 and 50°C.";
+        if (resume < 20 || resume > hot - 2) return "Resume at least 2°C below the pause temperature.";
+        prefs(ctx).edit().putInt("mine_hot_c", hot).putInt("mine_resume_c", resume).apply();
+        return null;
+    }
 
     static String recentBlocks(Context ctx) { return prefs(ctx).getString("mine_recent", ""); }
 
@@ -143,8 +157,8 @@ final class Miner {
         Intent battery = ctx.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
         boolean plugged = battery != null && battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
         batteryC = battery == null ? 0 : battery.getIntExtra(BatteryManager.EXTRA_TEMPERATURE, 0) / 10.0;
-        if (batteryC >= HOT_C) tooHot = true;
-        else if (batteryC <= RESUME_C) tooHot = false;
+        if (batteryC > hotC(ctx)) tooHot = true;
+        else if (batteryC < resumeC(ctx)) tooHot = false;
         boolean thermalSevere = false;
         if (Build.VERSION.SDK_INT >= 29) {
             PowerManager pm = ctx.getSystemService(PowerManager.class);
@@ -155,7 +169,7 @@ final class Miner {
             return;
         }
         if (tooHot || thermalSevere) {
-            pause(String.format(java.util.Locale.US, "Paused: phone too warm (%.0f°C), cooling down", batteryC));
+            pause(String.format(java.util.Locale.US, "Paused: %.1f°C, starting again below %d°C", batteryC, resumeC(ctx)));
             return;
         }
 

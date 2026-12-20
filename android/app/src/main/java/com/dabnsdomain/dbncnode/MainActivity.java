@@ -52,6 +52,7 @@ public class MainActivity extends Activity {
     private Switch mineSwitch, chargeSwitch;
     private TextView mineStatus, mineSpeed, mineNet, mineChance, mineFound, mineTemp, mineEvent, mineAddr, threadsView, threadNote;
     private Button fastBtn, lightBtn;
+    private TextView hotView, resumeView, heatNote;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -118,6 +119,14 @@ public class MainActivity extends Activity {
         if (x.containsKey("mine_mode")) { e.putBoolean("mine_fast", "fast".equalsIgnoreCase(String.valueOf(x.get("mine_mode")))); any = true; }
         if (x.containsKey("mine_charging")) { e.putBoolean("mine_charging", yes(x.get("mine_charging"))); any = true; }
         if (x.containsKey("mine")) { e.putBoolean("mine", yes(x.get("mine"))); any = true; }
+        if (x.containsKey("mine_max_temp") || x.containsKey("mine_resume_temp")) {
+            try {
+                int hot = x.containsKey("mine_max_temp") ? Integer.parseInt(String.valueOf(x.get("mine_max_temp")).trim()) : Miner.hotC(this);
+                int res = x.containsKey("mine_resume_temp") ? Integer.parseInt(String.valueOf(x.get("mine_resume_temp")).trim()) : Miner.resumeC(this);
+                String problem = Miner.saveTemps(this, hot, res);
+                if (problem != null) Toast.makeText(this, problem, Toast.LENGTH_LONG).show(); else any = true;
+            } catch (NumberFormatException ignored) { }
+        }
         if (!any) return;
         e.apply();
         Toast.makeText(this, "Mining settings saved", Toast.LENGTH_SHORT).show();
@@ -472,6 +481,9 @@ public class MainActivity extends Activity {
         chargeSwitch.setOnCheckedChangeListener((b, on) -> Miner.prefs(this).edit().putBoolean("mine_charging", on).apply());
         m.addView(chargeSwitch);
 
+        hotView = tempStepper(m, "Pause above", true);
+        resumeView = tempStepper(m, "Start again below", false);
+
         LinearLayout ar = new LinearLayout(this);
         ar.setOrientation(LinearLayout.VERTICAL);
         ar.setPadding(0, dp(8), 0, 0);
@@ -502,10 +514,36 @@ public class MainActivity extends Activity {
         mineEvent = text("", 13, GOOD, false);
         mineEvent.setPadding(0, dp(6), 0, 0);
         m.addView(mineEvent);
-        TextView heat = text("Mining pauses by itself above " + Math.round(Miner.HOT_C) + "°C and starts again when the phone has cooled down. "
-                + "It's solo mining: each block found pays 4.2 DBNC to the address above.", 12, MUTED, false);
-        heat.setPadding(0, dp(6), 0, 0);
-        m.addView(heat);
+        heatNote = text("", 12, MUTED, false);
+        heatNote.setPadding(0, dp(6), 0, 0);
+        m.addView(heatNote);
+        showMining();
+    }
+
+    /** A "label  [−] 37°C [+]" row for one of the two battery temperatures. */
+    private TextView tempStepper(LinearLayout parent, String label, boolean hot) {
+        LinearLayout r = new LinearLayout(this);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, dp(6), 0, 0);
+        r.addView(text(label, 15, MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
+        Button minus = button("−"), plus = button("+");
+        TextView v = text("–", 17, BRIGHT, true);
+        v.setGravity(Gravity.CENTER);
+        r.addView(minus, new LinearLayout.LayoutParams(dp(52), dp(44)));
+        r.addView(v, new LinearLayout.LayoutParams(dp(64), -2));
+        r.addView(plus, new LinearLayout.LayoutParams(dp(52), dp(44)));
+        parent.addView(r);
+        minus.setOnClickListener(x -> changeTemp(hot, -1));
+        plus.setOnClickListener(x -> changeTemp(hot, +1));
+        return v;
+    }
+
+    private void changeTemp(boolean hot, int delta) {
+        int h = Miner.hotC(this), res = Miner.resumeC(this);
+        if (hot) h += delta; else res += delta;
+        if (hot && res > h - 2) res = h - 2;   // keep the gap when lowering the pause temperature
+        String problem = Miner.saveTemps(this, h, res);
+        if (problem != null) Toast.makeText(this, problem, Toast.LENGTH_SHORT).show();
         showMining();
     }
 
@@ -577,6 +615,11 @@ public class MainActivity extends Activity {
         fastBtn.setAlpha(phone.fastAllowed ? 1f : 0.4f);
         String a = Miner.address(this);
         mineAddr.setText(a.isEmpty() ? "not set" : a);
+        hotView.setText(Miner.hotC(this) + "°C");
+        resumeView.setText(Miner.resumeC(this) + "°C");
+        heatNote.setText("Mining pauses by itself when the battery is warmer than " + Miner.hotC(this) + "°C and starts again "
+                + "once it has cooled below " + Miner.resumeC(this) + "°C. It's solo mining: each block found pays 4.2 DBNC "
+                + "to the address above.");
     }
 
     private void styleToggle(Button b, boolean on) {
@@ -607,7 +650,7 @@ public class MainActivity extends Activity {
         int found = Miner.blocksFound(this);
         mineFound.setText(found + (found == 1 ? " block · " : " blocks · ") + (Math.round(found * 4.2 * 10) / 10.0) + " DBNC");
         mineTemp.setText(Miner.batteryC > 0 ? String.format(java.util.Locale.US, "%.1f°C", Miner.batteryC) : "–");
-        mineTemp.setTextColor(Miner.batteryC >= Miner.HOT_C ? BAD : Miner.batteryC >= 40 ? GOLD : BRIGHT);
+        mineTemp.setTextColor(Miner.batteryC > Miner.hotC(this) ? BAD : Miner.batteryC >= Miner.hotC(this) - 2 ? GOLD : BRIGHT);
         String ev = Miner.lastEvent;
         mineEvent.setText(ev == null ? "" : ev);
         mineEvent.setTextColor(ev != null && ev.startsWith("Found") ? GOOD : GOLD);
