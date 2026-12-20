@@ -41,6 +41,15 @@ jobs:
         shell: pwsh
         run: |
           python -m pip install --upgrade "pyinstaller>=6.10,<7"
+          # DBNC Miner carries the Dabn Coin version from CMakeLists.txt, so the two always match.
+          $cml = Get-Content CMakeLists.txt -Raw
+          $num = { param($k) [regex]::Match($cml, "set\(CLIENT_VERSION_$k (\d+)\)").Groups[1].Value }
+          $version = (& $num 'MAJOR') + '.' + (& $num 'MINOR') + '.' + (& $num 'BUILD')
+          $rc = & $num 'RC'
+          if ($rc -and [int]$rc -gt 0) { $version += "rc$rc" }
+          if ($version -notmatch '^\d+\.\d+\.\d+(rc\d+)?$') { throw "Could not read the version from CMakeLists.txt ($version)" }
+          Set-Content -Path mining/launcher/version.txt -Value $version -Encoding ascii -NoNewline
+          Write-Host "DBNC Miner version $version"
           # The gateway is loaded from its own files at run time, so list the modules it needs.
           $hidden = "argparse","asyncio","base64","collections","concurrent.futures","ctypes","ctypes.util",
                     "hashlib","json","secrets","struct","urllib.error","urllib.request"
@@ -52,8 +61,10 @@ jobs:
             --add-data "mining/gateway/web;gateway/web" `
             --add-data "share/pixmaps/dabncoin64.png;." `
             --add-data "share/pixmaps/dabncoin.ico;." `
+            --add-data "mining/launcher/version.txt;." `
             @hiddenArgs `
             mining/launcher/dbnc_miner.py
+          if ((Get-Content "dist/DBNC Miner/_internal/version.txt" -Raw).Trim() -ne $version) { throw "version.txt is missing from DBNC Miner" }
           Get-ChildItem "dist/DBNC Miner" | Select-Object Name, Length
 
       - name: Upload

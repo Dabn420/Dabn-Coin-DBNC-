@@ -38,11 +38,36 @@ from pathlib import Path
 from tkinter import filedialog, messagebox
 
 APP_NAME = "DBNC Miner"
-VERSION = "1.0.0"
 WINDOWS = os.name == "nt"
 FROZEN = getattr(sys, "frozen", False)
 APP_DIR = Path(sys.executable).parent if FROZEN else Path(__file__).resolve().parent
 RES_DIR = Path(getattr(sys, "_MEIPASS", APP_DIR))
+
+
+def coin_version() -> str:
+    """DBNC Miner always carries the Dabn Coin version it was built with: the build writes it into
+    version.txt (from CMakeLists.txt), and a copy run from the source tree reads CMakeLists.txt."""
+    try:
+        v = (RES_DIR / "version.txt").read_text(encoding="utf8").strip()
+        if re.fullmatch(r"\d+\.\d+\.\d+(rc\d+)?", v):
+            return v
+    except OSError:
+        pass
+    try:
+        text = (Path(__file__).resolve().parents[2] / "CMakeLists.txt").read_text(encoding="utf8")
+        nums = [re.search(rf"set\(CLIENT_VERSION_{k} (\d+)\)", text).group(1) for k in ("MAJOR", "MINOR", "BUILD")]
+        return ".".join(nums)
+    except (OSError, IndexError, AttributeError):
+        return "dev"
+
+
+def node_version(net) -> str:
+    """The Dabn Coin version of the node DBNC Miner is talking to, from getnetworkinfo ("/DabnCoin:1.0.4/")."""
+    m = re.search(r"DabnCoin:([0-9][0-9.]*(?:rc\d+)?)", (net or {}).get("subversion", ""))
+    return m.group(1) if m else ""
+
+
+VERSION = coin_version()
 COIN = 100_000_000
 
 NETWORKS = {
@@ -828,8 +853,13 @@ class App:
         self.log.pack(fill="both", expand=True, pady=(6, 0))
         self.log.tag_configure("err", foreground=BAD)
         self.log.tag_configure("gold", foreground=GOLD)
-        tk.Label(r, text=f"Dabn Coin · 4.2 DBNC per block · {APP_NAME} {VERSION}", bg=BG, fg=MUTED,
-                 font=(SERIF, 9)).pack(pady=(0, 8))
+        self.footer = tk.Label(r, text=self.footer_text(""), bg=BG, fg=MUTED, font=(SERIF, 9))
+        self.footer.pack(pady=(0, 8))
+
+    @staticmethod
+    def footer_text(node: str) -> str:
+        text = f"Dabn Coin · 4.2 DBNC per block · {APP_NAME} {VERSION}"
+        return text + (f" · node {node}" if node else "")
 
     # -- actions --------------------------------------------------------------------------------
     def save_settings(self):
@@ -1001,6 +1031,8 @@ class App:
                  "stopping": ("Stopping…", GOLD)}
         text, colour = names[st]
         self.t_status.configure(text=text, fg=colour)
+        node = node_version(net)
+        self.footer.configure(text=self.footer_text(node), fg=MUTED if node in ("", VERSION) else GOLD)
         if chain:
             peers = net["connections"] if net else 0
             self.h_status.configure(text=f"block {chain['blocks']:,} · {peers} peer{'s' if peers != 1 else ''}"

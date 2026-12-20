@@ -41,6 +41,7 @@ mining/gateway/__pycache__/
 mining/launcher/DBNC Miner settings.json
 mining/launcher/*.log
 mining/launcher/xmrig-dbnc.json
+mining/launcher/version.txt
 mining/launcher/gateway-*.json
 build-miner/
 

@@ -115,7 +115,9 @@ else: a fair launch means nobody, including you, mines before the announcement.
 
 1. Raise the version in `CMakeLists.txt` (`CLIENT_VERSION_*`) and write the notes in
    `doc/dbnc/release-notes/v<version>.md`. If an Android app changed, replace it in
-   `android/release/` (same file name) and put its SHA-256 in the notes.
+   `android/release/` (same file name) and put its SHA-256 in the notes. DBNC Miner needs no
+   version of its own: the build writes the Dabn Coin version into it, so its window always shows
+   the same number as the release (and the version of the node it is using, in gold if different).
 2. Run **Actions → Windows build → Run workflow** and wait for it to finish (about 20 minutes).
 3. Run **Actions → Publish release → Run workflow**. That's the only click. It takes the newest
    successful Windows build, reads its version, and creates the release `v<version>` at the commit
