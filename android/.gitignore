@@ -7,3 +7,4 @@ local.properties
 *.apk
 wallet/build/
 wallet/src/main/jniLibs/
+!release/*.apk

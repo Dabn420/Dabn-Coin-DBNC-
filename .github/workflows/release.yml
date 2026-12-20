@@ -3,8 +3,13 @@
 # Takes the newest successful "Windows build" (or the run you name), reads the version from that
 # build's CMakeLists.txt, and creates the GitHub release v<version> at the exact commit that was
 # built, with:
-#   dabncoin-win64-setup.exe, dabncoin-windows-x64.zip, SHA256SUMS.txt
-# The notes come from doc/dbnc/release-notes/v<version>.md when that file exists.
+#   dabncoin-win64-setup.exe, dabncoin-windows-x64.zip   from the Windows build
+#   DBNC-Node.apk, DBNC-Wallet.apk                       from android/release/ on main
+#                                                        (or carried over from the last release)
+#   SHA256SUMS.txt                                       checksums for all of them
+# The APKs must be signed with the Dabns Domain key (see contrib/dbnc/release-android.sh).
+# The notes come from doc/dbnc/release-notes/v<version>.md when that file exists. APK checksums
+# written in the notes must match the files; if the notes have none, they are added.
 # If the release already exists, its files are replaced with these ones.
 # The website's download buttons always point at the newest release.
 name: Publish release
@@ -55,7 +60,14 @@ jobs:
           gh run download "${{ steps.build.outputs.id }}" -R "$REPO" -n dabncoin-windows-x64 -D dl
           cp dl/dabncoin-win64-setup.exe out/
           (cd dl && zip -qr -9 ../out/dabncoin-windows-x64.zip dabncoin-windows-x64)
-          (cd out && sha256sum dabncoin-win64-setup.exe dabncoin-windows-x64.zip > SHA256SUMS.txt)
+
+      - name: Android apps
+        # From main as it is now (like the notes), so an app fixed after the Windows build still goes out.
+        run: bash contrib/dbnc/release-android.sh HEAD out "$REPO"
+
+      - name: Checksums
+        run: |
+          (cd out && sha256sum dabncoin-win64-setup.exe dabncoin-windows-x64.zip DBNC-Wallet.apk DBNC-Node.apk > SHA256SUMS.txt)
           { echo; echo "# Files inside dabncoin-windows-x64.zip:"; grep -v "setup.exe" dl/SHA256SUMS.txt; } >> out/SHA256SUMS.txt
           cat out/SHA256SUMS.txt
           ls -la out
@@ -71,11 +83,27 @@ jobs:
               echo
               echo "- \`dabncoin-win64-setup.exe\`: installer with the wallet, the node and DBNC Miner (Windows 10/11, 64-bit)."
               echo "- \`dabncoin-windows-x64.zip\`: the same programs without the installer."
+              echo "- \`DBNC-Wallet.apk\`: DBNC Wallet for Android 9 or newer (64-bit)."
+              echo "- \`DBNC-Node.apk\`: DBNC Node for Android 9 or newer (64-bit)."
               echo "- \`SHA256SUMS.txt\`: checksums for every file."
               echo
               echo "Website and explorer: https://dabn420.github.io/Dabn-Coin-DBNC-/"
             } > notes.md
           fi
+          # APK checksums in the notes must match the files being published; add them if missing.
+          added=""
+          for apk in DBNC-Wallet.apk DBNC-Node.apk; do
+            sum=$(sha256sum "out/$apk" | cut -d' ' -f1)
+            if grep -q "^$apk SHA-256:" notes.md; then
+              if ! grep -q "^$apk SHA-256: \`$sum\`" notes.md; then
+                echo "::error::The notes give a different SHA-256 for $apk than the file being published ($sum)."
+                exit 1
+              fi
+            else
+              [ -n "$added" ] || { echo >> notes.md; added=yes; }
+              echo "$apk SHA-256: \`$sum\`" >> notes.md
+            fi
+          done
           cat notes.md
 
       - name: Publish the release
@@ -93,5 +121,7 @@ jobs:
             echo
             echo "https://github.com/$REPO/releases/tag/$v"
             echo
-            echo "Add the Android apps by editing the release and dragging \`DBNC-Wallet.apk\` and \`DBNC-Node.apk\` onto it."
+            echo "Attached:"
+            echo
+            (cd out && for f in *; do echo "- \`$f\` ($(stat -c %s "$f") bytes)"; done)
           } >> "$GITHUB_STEP_SUMMARY"

@@ -102,11 +102,14 @@ else: a fair launch means nobody, including you, mines before the announcement.
 ## Publishing a release
 
 1. Raise the version in `CMakeLists.txt` (`CLIENT_VERSION_*`) and write the notes in
-   `doc/dbnc/release-notes/v<version>.md`.
-2. Run **Actions → Windows build → Run workflow** and wait for it to finish (about 35 minutes).
-3. Run **Actions → Publish release → Run workflow**. It takes the newest successful Windows build,
-   reads its version, and creates the release `v<version>` at the commit that was built, with the
-   installer, the zip and `SHA256SUMS.txt`. The website's download buttons point at the newest
-   release.
-4. If there is a new DBNC Node APK, edit the release and drag `DBNC-Node.apk` onto it.
+   `doc/dbnc/release-notes/v<version>.md`. If an Android app changed, replace it in
+   `android/release/` (same file name) and put its SHA-256 in the notes.
+2. Run **Actions → Windows build → Run workflow** and wait for it to finish (about 20 minutes).
+3. Run **Actions → Publish release → Run workflow**. That's the only click. It takes the newest
+   successful Windows build, reads its version, and creates the release `v<version>` at the commit
+   that was built, with the installer, the zip, `DBNC-Node.apk`, `DBNC-Wallet.apk` and
+   `SHA256SUMS.txt` for all of them. The APKs come from `android/release/` (an app that isn't
+   there is carried over from the last release), must be signed with the Dabns Domain key, and
+   must match any checksum written in the notes; otherwise nothing is published. The website's
+   download buttons point at the newest release.
 
