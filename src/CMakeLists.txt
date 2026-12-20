@@ -344,6 +344,10 @@ if(DBNC_IOS_NODE)
     bitcoin_node
     $<TARGET_NAME_IF_EXISTS:bitcoin_wallet>
   )
+  # A program that links the library: building it builds every library the node needs and
+  # proves that nothing is missing before the app is linked.
+  add_executable(dabncoin_ios_check dbnc_ios_check.cpp)
+  target_link_libraries(dabncoin_ios_check core_interface dabncoin_ios)
 endif()
 
 if(ENABLE_IPC AND BUILD_DAEMON)

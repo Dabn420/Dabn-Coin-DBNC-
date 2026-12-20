@@ -52,3 +52,92 @@ jobs:
           name: engine-${{ matrix.sdk }}
           path: ios/build/${{ matrix.sdk }}/libdbncnode.a
           retention-days: 7
+
+  app:
+    name: DBNC Wallet app
+    needs: engine
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pick the newest Xcode
+        run: |
+          x=$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)
+          sudo xcode-select -s "$x"
+          xcodebuild -version
+
+      - name: Tools
+        run: brew install xcodegen
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine-iphoneos
+          path: ios/build/iphoneos
+      - uses: actions/download-artifact@v4
+        with:
+          name: engine-iphonesimulator
+          path: ios/build/iphonesimulator
+
+      - name: Node framework
+        run: |
+          xcodebuild -create-xcframework \
+            -library ios/build/iphoneos/libdbncnode.a -headers ios/include \
+            -library ios/build/iphonesimulator/libdbncnode.a -headers ios/include \
+            -output ios/build/DBNCNode.xcframework
+
+      - name: Xcode project
+        run: cd ios/DBNCWallet && xcodegen generate
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          d = json.load(sys.stdin)["devices"]
+          c = [(tuple(int(n) for n in re.findall(r"\d+", k)), x["name"], x["udid"]) for k, v in d.items() if "iOS" in k for x in v if x["name"].startswith("iPhone")]
+          c.sort()
+          print(c[-1][2], file=sys.stdout); print("Simulator:", c[-1][1], c[-1][0], file=sys.stderr)')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Tests on the iPhone simulator
+        run: |
+          cd ios/DBNCWallet
+          set -o pipefail
+          xcodebuild test -project DBNCWallet.xcodeproj -scheme DBNCWallet \
+            -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath ../build/dd-sim -resultBundlePath ../build/tests.xcresult \
+            2>&1 | tee ../build/test.log | grep -E "error:|failed|passed|DBNC test:|\*\* TEST|Executed"
+
+      - name: Build for iPhone
+        run: |
+          cd ios/DBNCWallet
+          set -o pipefail
+          xcodebuild build -project DBNCWallet.xcodeproj -scheme DBNCWallet -configuration Release \
+            -destination generic/platform=iOS -derivedDataPath ../build/dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tee ../build/build.log | grep -E "error:|warning: .*/DBNCWallet/|\*\* BUILD"
+
+      - name: Package DBNC-Wallet.ipa
+        run: |
+          cd ios/build
+          rm -rf Payload && mkdir Payload
+          cp -R dd/Build/Products/Release-iphoneos/DBNCWallet.app Payload/
+          zip -qry DBNC-Wallet.ipa Payload
+          ls -l DBNC-Wallet.ipa
+          shasum -a 256 DBNC-Wallet.ipa
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DBNC-Wallet-ipa
+          path: ios/build/DBNC-Wallet.ipa
+          retention-days: 30
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: logs
+          path: |
+            ios/build/test.log
+            ios/build/build.log
+          retention-days: 7

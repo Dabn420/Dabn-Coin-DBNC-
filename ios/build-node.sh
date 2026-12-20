@@ -57,7 +57,7 @@ cmake -S "$repo" -B "$build" "${launcher[@]}" \
   -DENABLE_IPC=OFF -DWITH_ZMQ=OFF -DWITH_USDT=OFF \
   -DBUILD_TESTS=OFF -DBUILD_BENCH=OFF -DBUILD_FUZZ_BINARY=OFF -DBUILD_KERNEL_LIB=OFF \
   -DBUILD_UTIL=OFF -DBUILD_TX=OFF -DBUILD_CLI=OFF -DBUILD_BITCOIN_BIN=OFF
-cmake --build "$build" --target dabncoin_ios -j"$(sysctl -n hw.ncpu)"
+cmake --build "$build" --target dabncoin_ios_check -j"$(sysctl -n hw.ncpu)"
 
 # One library for the app: the node and everything it uses.
 mkdir -p "$out"

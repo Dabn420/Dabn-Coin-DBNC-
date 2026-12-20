@@ -1,0 +1,60 @@
+# DBNC Wallet for iPhone. The Xcode project is generated from this file with XcodeGen
+# (brew install xcodegen; xcodegen generate) after ios/build-node.sh has built the node.
+name: DBNCWallet
+options:
+  bundleIdPrefix: com.dabnsdomain
+  deploymentTarget:
+    iOS: "16.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+targets:
+  DBNCWallet:
+    type: application
+    platform: iOS
+    sources:
+      - path: DBNCWallet
+    dependencies:
+      - framework: ../build/DBNCNode.xcframework
+        embed: false
+      - sdk: libsqlite3.tbd
+      - sdk: libc++.tbd
+    settings:
+      base:
+        PRODUCT_NAME: DBNCWallet
+        PRODUCT_BUNDLE_IDENTIFIER: com.dabnsdomain.dbncwallet
+        INFOPLIST_FILE: DBNCWallet/Info.plist
+        SWIFT_OBJC_BRIDGING_HEADER: DBNCWallet/BridgingHeader.h
+        HEADER_SEARCH_PATHS: $(SRCROOT)/../include
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        DEAD_CODE_STRIPPING: YES
+        CODE_SIGN_STYLE: Automatic
+  DBNCWalletTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: DBNCWalletTests
+    dependencies:
+      - target: DBNCWallet
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.dabnsdomain.dbncwallet.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/DBNCWallet.app/DBNCWallet
+        BUNDLE_LOADER: $(TEST_HOST)
+schemes:
+  DBNCWallet:
+    build:
+      targets:
+        DBNCWallet: all
+        DBNCWalletTests: [test]
+    test:
+      targets:
+        - DBNCWalletTests
