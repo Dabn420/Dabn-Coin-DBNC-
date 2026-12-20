@@ -42,7 +42,7 @@ Give each phone a fixed address first (on Samsung phones set the Wi-Fi network's
 *Phone MAC*; on an Xfinity gateway, creating the port forward in the Xfinity app reserves the address).
 Your home's internet address becomes public to everyone who connects. See doc/dbnc/LAUNCH.md.
 
-## Mining on the phone (DBNC Node 1.3)
+## Mining on the phone (DBNC Node 1.4)
 
 The Mining panel (off by default) solo-mines DBNC with the phone's own node, like DBNC Miner on a PC:
 `BlockMaker` turns `getblocktemplate` into a coinbase paying the chosen address, the merkle root and
@@ -53,10 +53,14 @@ goes back to the node with `submitblock`.
 - **Suggestion**: `PhoneProfile` groups the CPU cores by top speed and suggests one thread per fast
   core (the slowest cluster is left for the node and Android), and fast mode (2 GB dataset, about
   5× faster) from about 5 GB of memory; light mode below. You can change both.
-- **Safety**: only while charging (default), pauses above 44 °C battery temperature or when
-  Android reports severe heat, and starts again below 39 °C. Mining threads run at low priority.
+- **Warning**: mining stays off on a phone until someone accepts the damage warning there ("I accept
+  the risk"), however it was switched on. Dabn Coin (DBNC) is not liable for any damage.
+- **Safety**: only while charging (default), pauses above 37 °C battery temperature (adjustable,
+  30–50 °C) or when Android reports severe heat, and starts again below 31 °C (adjustable, at
+  least 2 °C under the pause). Mining threads run at low priority.
 - **Over USB**: `adb shell am start -n com.dabnsdomain.dbncnode/.MainActivity --es mine on
-  --es mine_address dbnc1q... [--es mine_threads 4] [--es mine_mode fast|light] [--es mine_charging yes|no]`
+  --es mine_address dbnc1q... [--es mine_threads 4] [--es mine_mode fast|light] [--es mine_charging yes|no]
+  [--es mine_max_temp 37] [--es mine_resume_temp 31]`
 - **Test**: `DBNC_DAEMON=build/bin/dabncoind DBNC_MINER=build-miner-host/dbncminer gradle :app:testReleaseUnitTest`
   mines three blocks on a regtest node (one with a SegWit payment) and checks they're accepted.
   Build the PC miner with `cmake -S android/miner -B build-miner-host && cmake --build build-miner-host`.
