@@ -46,6 +46,7 @@ public class MainActivity extends Activity {
     private Button startStop, battery;
     private Switch autostart;
     private String addnodeLine;
+    private volatile String lastRpcError;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -341,11 +342,14 @@ public class MainActivity extends Activity {
 
     private void poll() {
         JSONObject chain = null, net = null;
+        String rpcError = null;
         try {
             chain = (JSONObject) Node.rpc(this, "getblockchaininfo", null);
             net = (JSONObject) Node.rpc(this, "getnetworkinfo", null);
-        } catch (Exception ignored) {
+        } catch (Exception e) {
+            rpcError = e.getMessage();
         }
+        lastRpcError = rpcError;
         String ip = Node.wifiAddress();
         List<String> tail = Node.logTail(this, 8);
         final JSONObject c = chain, n = net;
@@ -365,7 +369,9 @@ public class MainActivity extends Activity {
             lastBlock.setText(ago(System.currentTimeMillis() / 1000 - t));
         } else {
             boolean on = Node.wanted(this);
-            status.setText(!on ? "Stopped" : "starting".equals(st) || "running".equals(st) ? "Starting…" : "Restarting…");
+            // The node takes a few seconds to open its status interface; after a minute, say what's wrong.
+            boolean slow = "running".equals(st) && System.currentTimeMillis() - NodeService.startedAt > 60_000;
+            status.setText(!on ? "Stopped" : slow ? "Running (no status)" : "starting".equals(st) || "running".equals(st) ? "Starting…" : "Restarting…");
             status.setTextColor(on ? GOLD : BAD);
             network.setText("–");
             blocks.setText("–");
@@ -380,7 +386,12 @@ public class MainActivity extends Activity {
             peers.setTextColor(BRIGHT);
         }
         String last = NodeService.lastExit;
-        note.setText(chain == null && last != null && Node.wanted(this) ? last : "");
+        boolean slow = "running".equals(st) && System.currentTimeMillis() - NodeService.startedAt > 60_000;
+        if (chain == null && Node.wanted(this) && slow && lastRpcError != null) {
+            note.setText("The node is running but its status can't be read: " + lastRpcError);
+        } else {
+            note.setText(chain == null && last != null && Node.wanted(this) ? last : "");
+        }
 
         if (ip != null) {
             int p = Node.port(this);

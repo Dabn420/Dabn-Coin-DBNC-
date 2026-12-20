@@ -33,6 +33,8 @@ public class NodeService extends Service {
     /** What the screen shows: "stopped", "starting", "running" or "restarting". */
     static volatile String state = "stopped";
     static volatile String lastExit = null;
+    /** When the current node process started (ms), for the screen's status. */
+    static volatile long startedAt = 0;
 
     private volatile Process process;
     private volatile boolean stopping;
@@ -133,6 +135,8 @@ public class NodeService extends Service {
                 pb.redirectErrorStream(true);
                 process = pb.start();
                 state = "running";
+                startedAt = System.currentTimeMillis();
+                lastExit = null;
                 drain(process.getInputStream());
                 int code = process.waitFor();
                 lastExit = "The node stopped (exit code " + code + ").";
