@@ -93,5 +93,5 @@ jobs:
             echo
             echo "https://github.com/$REPO/releases/tag/$v"
             echo
-            echo "Add the DBNC Node APK by editing the release and dragging \`DBNC-Node.apk\` onto it, if this version has one."
+            echo "Add the Android apps by editing the release and dragging \`DBNC-Wallet.apk\` and \`DBNC-Node.apk\` onto it."
           } >> "$GITHUB_STEP_SUMMARY"
