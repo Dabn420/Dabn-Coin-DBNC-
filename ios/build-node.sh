@@ -68,4 +68,8 @@ rm -f "$out/libdbncnode.a"
 # shellcheck disable=SC2086
 libtool -static -no_warning_for_no_symbols -o "$out/libdbncnode.a" $libs
 ls -l "$out/libdbncnode.a"
-nm -gU "$out/libdbncnode.a" 2>/dev/null | grep -q " _dbnc_ios_node_main$" || { echo "dbnc_ios_node_main missing" >&2; exit 1; }
+# (No grep -q here: it would stop reading early and, with pipefail, fail the pipeline.)
+if ! nm -gU "$out/libdbncnode.a" 2>/dev/null | grep " _dbnc_ios_node_main$" >/dev/null; then
+  echo "dbnc_ios_node_main missing" >&2
+  exit 1
+fi
