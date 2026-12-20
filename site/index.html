@@ -57,7 +57,7 @@
 
   <section id="download">
     <h2>Download</h2>
-    <div class="grid2">
+    <div class="grid3">
       <div class="panel">
         <h3>Windows</h3>
         <p>One installer with the wallet, the node and <b>DBNC Miner</b>. It finds the network by itself.</p>
@@ -69,22 +69,32 @@
           Check files against <a href="https://github.com/Dabn420/Dabn-Coin-DBNC-/releases/latest/download/SHA256SUMS.txt">SHA256SUMS.txt</a>.</p>
       </div>
       <div class="panel">
+        <h3>Android: DBNC Wallet</h3>
+        <p>Hold, send and receive DBNC on your phone. The wallet runs its own small node, so there's no server and no
+          account. Backed up by 12 words, locked with a PIN or fingerprint, with QR codes and an address book.</p>
+        <div class="dl">
+          <a class="btn" href="https://github.com/Dabn420/Dabn-Coin-DBNC-/releases/latest/download/DBNC-Wallet.apk">⬇ DBNC Wallet for Android (APK)</a>
+        </div>
+        <p class="small muted">Android 9 or newer, 64-bit. Write the 12 words on paper: they are the only backup of your coins.</p>
+      </div>
+      <div class="panel">
         <h3>Android: DBNC Node</h3>
-        <p>Turns a spare Android phone (Android 9 or newer, 64-bit) into an always-on Dabn Coin node that helps keep
-          the network running.</p>
+        <p>Turns a spare phone into an always-on Dabn Coin node that helps keep the network running, and can
+          <b>mine DBNC</b> while it charges. It suggests the right number of threads for your phone.</p>
         <div class="dl">
           <a class="btn" href="https://github.com/Dabn420/Dabn-Coin-DBNC-/releases/latest/download/DBNC-Node.apk">⬇ DBNC Node for Android (APK)</a>
           <a class="btn ghost" href="https://github.com/Dabn420/Dabn-Coin-DBNC-">Source code on GitHub</a>
         </div>
-        <p class="small muted">Install the APK from your phone's Files app (allow "install unknown apps" when asked).</p>
+        <p class="small muted">Install an APK from your phone's Files app (allow "install unknown apps" when asked).</p>
       </div>
     </div>
   </section>
 
   <section id="mine">
     <h2>Mine DBNC</h2>
-    <div class="grid2">
+    <div class="grid3">
       <div class="panel">
+        <h3>On a PC</h3>
         <ol class="steps">
           <li>Install Dabn Coin, open the <b>Dabn Coin</b> wallet and create a wallet. Give it a passphrase and <b>write it down</b>.</li>
           <li>In the wallet, open <b>Receive</b> and copy an address (it starts with dbnc1).</li>
@@ -92,6 +102,12 @@
           <li>Press <b>Start mining</b>. The first time, it downloads XMRig, the miner program.</li>
           <li>Every block you find adds 4.2 DBNC to your wallet. New coins can be spent after 100 more blocks (about 3 hours).</li>
         </ol>
+      </div>
+      <div class="panel">
+        <h3>On a phone</h3>
+        <p>Install <b>DBNC Node</b>, open the <b>Mining</b> panel, paste your address (from DBNC Wallet: Receive → Copy)
+          and switch on <b>Mine DBNC on this phone</b>. Use the suggested threads; by default it mines only while the
+          phone is charging and pauses if the phone gets warm.</p>
       </div>
       <div class="panel">
         <h3>Good to know</h3>
