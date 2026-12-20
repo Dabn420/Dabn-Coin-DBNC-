@@ -4,13 +4,27 @@
 # catches up from the public seed nodes, and contrib/dbnc/explorer/build_data.py writes the
 # explorer's data into site/data/. The node program is built only when the source changes.
 #
-# One-time setup: repository Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+# The 10-minute rhythm: GitHub's own schedule is best effort and often skips runs, so each update
+# starts the next one itself (workflow_dispatch with chain=true, which GITHUB_TOKEN may do). The
+# chained run first waits in the "explorer-timer" environment, whose wait timer holds it for
+# 8 minutes without using a runner. The hourly schedule restarts the chain if it ever stops;
+# cancelling a run stops it.
+#
+# One-time setup:
+#   Settings -> Pages -> Build and deployment -> Source: GitHub Actions.
+#   Settings -> Environments -> New environment "explorer-timer" -> Wait timer: 8 minutes.
+#   (Without the wait timer the chain still keeps ~10 minutes, by waiting on a runner instead.)
 name: Website and explorer
 
 on:
   schedule:
-    - cron: "*/10 * * * *"
+    - cron: "17 * * * *"   # hourly backup: restarts the 10-minute chain if it ever stops
   workflow_dispatch:
+    inputs:
+      chain:
+        description: "Started by the previous update (keeps the 10-minute chain going)"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -22,13 +36,24 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  actions: write   # to start the next update
 
 concurrency:
   group: pages
   cancel-in-progress: false
 
 jobs:
+  timer:
+    # Chained runs wait here first: the explorer-timer environment's wait timer (no runner used).
+    if: github.event_name == 'workflow_dispatch' && inputs.chain
+    runs-on: ubuntu-24.04
+    environment: explorer-timer
+    steps:
+      - run: echo "Waited; updating the explorer."
+
   build:
+    needs: timer
+    if: ${{ !cancelled() && needs.timer.result != 'failure' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -93,6 +118,8 @@ jobs:
 
   deploy:
     needs: build
+    # Explicit, because the timer job is skipped on ordinary runs and GitHub would skip this too.
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     environment:
       name: github-pages
@@ -101,3 +128,22 @@ jobs:
       - name: Publish on GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+
+  next:
+    # Keeps the chain going: every run except pushes starts the next update ~10 minutes after
+    # this one began. If the wait timer isn't set up, it waits here instead, so updates never
+    # come faster than every ~10 minutes.
+    needs: [build, deploy]
+    if: ${{ !cancelled() && github.event_name != 'push' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Start the next update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          created=$(gh run view ${{ github.run_id }} -R "${{ github.repository }}" --json createdAt -q .createdAt)
+          elapsed=$(( $(date +%s) - $(date -d "$created" +%s) ))
+          echo "This update started ${elapsed}s ago."
+          if [ "$elapsed" -lt 540 ]; then sleep $(( 540 - elapsed )); fi
+          gh workflow run pages.yml -R "${{ github.repository }}" --ref main -f chain=true
