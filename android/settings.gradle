@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "DBNC Node"
-include ":app"
+include ":app", ":wallet"

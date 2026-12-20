@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The app talks to its own node's RPC interface over plain HTTP on this phone only (127.0.0.1).
+     Android 9+ blocks plain HTTP by default, so allow it for the phone's own address and nothing else. -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

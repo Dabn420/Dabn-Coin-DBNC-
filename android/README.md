@@ -41,3 +41,34 @@ given over USB from a PC:
 Give each phone a fixed address first (on Samsung phones set the Wi-Fi network's MAC address type to
 *Phone MAC*; on an Xfinity gateway, creating the port forward in the Xfinity app reserves the address).
 Your home's internet address becomes public to everyone who connects. See doc/dbnc/LAUNCH.md.
+
+# DBNC Wallet for Android
+
+`wallet/` is a separate app, **DBNC Wallet** (`com.dabnsdomain.dbncwallet`): a Dabn Coin wallet
+that runs its own node on the phone (the same program, built with the wallet), so it needs no
+server and trusts no one. The node runs while the wallet is open and for 3 minutes after; it only
+connects out (`-listen=0`) and uses RPC port 24198, so it can sit next to DBNC Node on one phone.
+
+- **Recovery phrase**: 12 BIP39 words made on the phone. The app turns them into a BIP32 master
+  key and gives the node's descriptor wallet `wpkh(xprv/84h/4200h/0h/0/*)` and `.../1/*`, so the
+  same words give the same `dbnc1q…` addresses in any wallet that follows BIP84 with coin type 4200.
+- **Storage**: the node's wallet is encrypted with a random passphrase. That passphrase and the
+  phrase are kept encrypted with a key in the Android Keystore. Screenshots of the phrase are blocked.
+- **Lock**: a PIN (only a salted PBKDF2 hash is stored) or fingerprint opens the app, approves
+  payments and shows the phrase. After 5 wrong PINs it makes you wait, longer each time.
+- **Extras**: QR codes (show, and scan with the camera), address book, links to the block explorer.
+- **Extra nodes**: at home most routers don't let a phone reach the public nodes through the home's
+  own internet address, so Settings takes the Wi-Fi addresses of DBNC Node phones (also settable
+  over USB: `adb shell am start -n com.dabnsdomain.dbncwallet/.MainActivity --es nodes 10.0.0.44:24200`).
+
+Build:
+
+```
+# the node program with the wallet (needs the SQLite amalgamation: sqlite3.c + sqlite3.h)
+ANDROID_NDK=/path/to/android-ndk SQLITE_SRC=/path/to/sqlite WALLET=1 android/build-node.sh
+cd android && gradle :wallet:testReleaseUnitTest :wallet:assembleRelease
+```
+
+`SeedTest` checks the phrase and master-key code against the official BIP39 test vectors.
+`contrib/dbnc/wallet_flow_test.py` runs the wallet's RPC steps against a desktop `dabncoind`
+(create, address check against an independent BIP32 derivation, fee preview, send, send all, restore).

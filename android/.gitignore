@@ -5,3 +5,5 @@ app/src/main/jniLibs/
 local.properties
 *.keystore
 *.apk
+wallet/build/
+wallet/src/main/jniLibs/

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.DbncWallet" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#1e1a14</item>
+        <item name="android:statusBarColor">#1e1a14</item>
+        <item name="android:navigationBarColor">#1e1a14</item>
+        <item name="android:colorAccent">#ffcf3f</item>
+    </style>
+</resources>
