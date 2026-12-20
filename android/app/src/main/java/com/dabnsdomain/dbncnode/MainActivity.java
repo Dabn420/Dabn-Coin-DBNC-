@@ -403,6 +403,19 @@ public class MainActivity extends Activity {
         mineSwitch.setTypeface(Typeface.SERIF, Typeface.BOLD);
         mineSwitch.setTextSize(16);
         mineSwitch.setOnCheckedChangeListener((b, on) -> {
+            if (on && !Miner.prefs(this).getBoolean("mine_risk_ok", false)) {
+                b.setChecked(false);
+                new AlertDialog.Builder(this)
+                        .setTitle("Mining can damage your phone")
+                        .setMessage(RISK_TEXT + "\n\nTurn mining on anyway?")
+                        .setNegativeButton("Cancel", null)
+                        .setPositiveButton("I accept the risk", (d, w) -> {
+                            Miner.prefs(this).edit().putBoolean("mine_risk_ok", true).apply();
+                            b.setChecked(true);
+                        })
+                        .show();
+                return;
+            }
             if (on && Miner.address(this).isEmpty()) {
                 b.setChecked(false);
                 editMineAddress(true);
@@ -411,6 +424,16 @@ public class MainActivity extends Activity {
             Miner.prefs(this).edit().putBoolean("mine", on).apply();
         });
         m.addView(mineSwitch);
+
+        TextView risk = text("⚠ WARNING: " + RISK_TEXT, 13, BAD, true);
+        risk.setPadding(dp(10), dp(8), dp(10), dp(8));
+        GradientDrawable rb = new GradientDrawable();
+        rb.setCornerRadius(dp(8));
+        rb.setStroke(dp(2), BAD);
+        risk.setBackground(rb);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+        rp.topMargin = dp(8);
+        m.addView(risk, rp);
 
         TextView ph = text("This phone: " + phone.name + (phone.chip.isEmpty() ? "" : " (" + phone.chip + ")")
                 + "\n" + phone.summary(), 14, TEXT, false);
@@ -546,6 +569,12 @@ public class MainActivity extends Activity {
         if (problem != null) Toast.makeText(this, problem, Toast.LENGTH_SHORT).show();
         showMining();
     }
+
+    /** Shown in the Mining panel and when mining is first switched on. */
+    static final String RISK_TEXT = "Mining runs your phone's processor flat out for hours. It makes the phone hot, "
+            + "wears out the battery faster and can permanently damage the battery and the phone. You use mining "
+            + "entirely at your own risk. Dabn Coin (DBNC) and its developers are NOT liable for any damage to your "
+            + "phone, its battery or anything else.";
 
     private void setThreads(int n) {
         n = Math.max(1, Math.min(n, phone.cores));

@@ -131,3 +131,5 @@ td.r, th.r { text-align: right; }
   .nav { gap: 12px; }
   .brand span { display: none; }
 }
+
+.warn { border: 2px solid #ff9a7a; border-radius: 10px; padding: 10px 12px; color: #ffd0c2; background: rgba(255, 154, 122, .08); font-size: .95em; }
