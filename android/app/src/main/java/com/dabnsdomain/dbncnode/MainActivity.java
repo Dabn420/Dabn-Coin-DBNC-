@@ -47,6 +47,11 @@ public class MainActivity extends Activity {
     private Switch autostart;
     private String addnodeLine;
     private volatile String lastRpcError;
+    // Mining panel
+    private PhoneProfile phone;
+    private Switch mineSwitch, chargeSwitch;
+    private TextView mineStatus, mineSpeed, mineNet, mineChance, mineFound, mineTemp, mineEvent, mineAddr, threadsView, threadNote;
+    private Button fastBtn, lightBtn;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -79,7 +84,11 @@ public class MainActivity extends Activity {
     private void applyExtras(Intent intent) {
         if (intent == null || intent.getExtras() == null) return;
         Bundle x = intent.getExtras();
-        if (!x.containsKey("port") && !x.containsKey("links") && !x.containsKey("public_ip")) return;
+        applyMiningExtras(x);
+        if (!x.containsKey("port") && !x.containsKey("links") && !x.containsKey("public_ip")) {
+            intent.replaceExtras((Bundle) null);
+            return;
+        }
         String port = x.containsKey("port") ? String.valueOf(x.get("port")) : String.valueOf(Node.port(this));
         String links = x.containsKey("links") ? String.valueOf(x.get("links")) : Node.links(this);
         String ip = x.containsKey("public_ip") ? String.valueOf(x.get("public_ip")) : Node.publicIp(this);
@@ -92,6 +101,32 @@ public class MainActivity extends Activity {
         Toast.makeText(this, "Settings saved. Restarting the node…", Toast.LENGTH_SHORT).show();
         showSettings();
         if (Node.wanted(this)) NodeService.restart(this);
+    }
+
+    /**
+     * Mining settings from a PC over USB, e.g.
+     * adb shell am start -n com.dabnsdomain.dbncnode/.MainActivity --es mine on --es mine_address dbnc1q... --es mine_threads 4
+     */
+    private void applyMiningExtras(Bundle x) {
+        android.content.SharedPreferences.Editor e = Miner.prefs(this).edit();
+        boolean any = false;
+        if (x.containsKey("mine_address")) { e.putString("mine_address", String.valueOf(x.get("mine_address")).trim()); any = true; }
+        if (x.containsKey("mine_threads")) {
+            try { e.putInt("mine_threads", Math.max(1, Integer.parseInt(String.valueOf(x.get("mine_threads")).trim()))); any = true; }
+            catch (NumberFormatException ignored) { }
+        }
+        if (x.containsKey("mine_mode")) { e.putBoolean("mine_fast", "fast".equalsIgnoreCase(String.valueOf(x.get("mine_mode")))); any = true; }
+        if (x.containsKey("mine_charging")) { e.putBoolean("mine_charging", yes(x.get("mine_charging"))); any = true; }
+        if (x.containsKey("mine")) { e.putBoolean("mine", yes(x.get("mine"))); any = true; }
+        if (!any) return;
+        e.apply();
+        Toast.makeText(this, "Mining settings saved", Toast.LENGTH_SHORT).show();
+        if (mineSwitch != null) showMining();
+    }
+
+    private static boolean yes(Object v) {
+        String s = String.valueOf(v).trim().toLowerCase(java.util.Locale.ROOT);
+        return s.equals("on") || s.equals("yes") || s.equals("true") || s.equals("1");
     }
 
     private void showSettings() {
@@ -224,6 +259,7 @@ public class MainActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(dp(18), dp(22), dp(18), dp(28));
         scroll.addView(root);
+        fitSystemBars(scroll);
 
         LinearLayout top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -250,6 +286,8 @@ public class MainActivity extends Activity {
         note = text("", 13, MUTED, false);
         note.setPadding(0, dp(6), 0, 0);
         node.addView(note);
+
+        buildMiningPanel(root);
 
         LinearLayout lan = panel(root, "Connect your PC");
         wifi = text("–", 15, BRIGHT, false);
@@ -332,6 +370,262 @@ public class MainActivity extends Activity {
         showSettings();
     }
 
+    /** Android 15 and newer draw apps edge to edge: keep the page clear of the status and navigation bars. */
+    private static void fitSystemBars(View v) {
+        if (Build.VERSION.SDK_INT < 35) return;
+        final int l = v.getPaddingLeft(), t = v.getPaddingTop(), r = v.getPaddingRight(), b = v.getPaddingBottom();
+        v.setOnApplyWindowInsetsListener((view, insets) -> {
+            android.graphics.Insets bars = insets.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout() | android.view.WindowInsets.Type.ime());
+            view.setPadding(l + bars.left, t + bars.top, r + bars.right, b + bars.bottom);
+            return insets;
+        });
+        v.requestApplyInsets();
+    }
+
+    // ---- mining panel ------------------------------------------------------------------------------
+
+    private void buildMiningPanel(LinearLayout root) {
+        phone = PhoneProfile.detect(this);
+        LinearLayout m = panel(root, "Mining");
+        mineSwitch = new Switch(this);
+        mineSwitch.setText("Mine DBNC on this phone");
+        mineSwitch.setTextColor(BRIGHT);
+        mineSwitch.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        mineSwitch.setTextSize(16);
+        mineSwitch.setOnCheckedChangeListener((b, on) -> {
+            if (on && Miner.address(this).isEmpty()) {
+                b.setChecked(false);
+                editMineAddress(true);
+                return;
+            }
+            Miner.prefs(this).edit().putBoolean("mine", on).apply();
+        });
+        m.addView(mineSwitch);
+
+        TextView ph = text("This phone: " + phone.name + (phone.chip.isEmpty() ? "" : " (" + phone.chip + ")")
+                + "\n" + phone.summary(), 14, TEXT, false);
+        ph.setPadding(0, dp(8), 0, 0);
+        m.addView(ph);
+        TextView sug = text("Suggested: " + phone.suggestedThreads + (phone.suggestedThreads == 1 ? " thread" : " threads")
+                + ", " + (phone.suggestFast ? "fast" : "light") + " mode", 15, GOLD, true);
+        sug.setPadding(0, dp(6), 0, 0);
+        m.addView(sug);
+        TextView why = text(phone.reason, 12, MUTED, false);
+        m.addView(why);
+
+        LinearLayout tr = new LinearLayout(this);
+        tr.setGravity(Gravity.CENTER_VERTICAL);
+        tr.setPadding(0, dp(10), 0, 0);
+        tr.addView(text("Threads", 15, MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
+        Button minus = button("−"), plus = button("+");
+        threadsView = text("–", 18, BRIGHT, true);
+        threadsView.setGravity(Gravity.CENTER);
+        tr.addView(minus, new LinearLayout.LayoutParams(dp(52), dp(44)));
+        tr.addView(threadsView, new LinearLayout.LayoutParams(dp(48), -2));
+        tr.addView(plus, new LinearLayout.LayoutParams(dp(52), dp(44)));
+        m.addView(tr);
+        minus.setOnClickListener(v -> setThreads(Miner.threads(this, phone) - 1));
+        plus.setOnClickListener(v -> setThreads(Miner.threads(this, phone) + 1));
+        threadNote = text("", 12, MUTED, false);
+        m.addView(threadNote);
+
+        LinearLayout mr = new LinearLayout(this);
+        mr.setGravity(Gravity.CENTER_VERTICAL);
+        mr.setPadding(0, dp(8), 0, 0);
+        mr.addView(text("Mode", 15, MUTED, false), new LinearLayout.LayoutParams(0, -2, 1));
+        fastBtn = button("Fast");
+        lightBtn = button("Light");
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(dp(86), dp(44));
+        mr.addView(fastBtn, bp);
+        LinearLayout.LayoutParams bp2 = new LinearLayout.LayoutParams(dp(86), dp(44));
+        bp2.leftMargin = dp(8);
+        mr.addView(lightBtn, bp2);
+        m.addView(mr);
+        fastBtn.setOnClickListener(v -> {
+            if (!phone.fastAllowed) {
+                Toast.makeText(this, "Fast mode needs about 4 GB of memory; this phone has " + Math.round(phone.ramBytes / 1e9) + " GB.", Toast.LENGTH_LONG).show();
+                return;
+            }
+            Miner.prefs(this).edit().putBoolean("mine_fast", true).apply();
+            showMining();
+        });
+        lightBtn.setOnClickListener(v -> { Miner.prefs(this).edit().putBoolean("mine_fast", false).apply(); showMining(); });
+        TextView modeNote = text("Fast uses about 2 GB of memory and mines about 5× faster. Light uses 256 MB.", 12, MUTED, false);
+        m.addView(modeNote);
+
+        Button suggested = button("Use suggested settings");
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(-1, -2);
+        sp.topMargin = dp(10);
+        m.addView(suggested, sp);
+        suggested.setOnClickListener(v -> {
+            Miner.prefs(this).edit().putInt("mine_threads", phone.suggestedThreads).putBoolean("mine_fast", phone.suggestFast).apply();
+            showMining();
+        });
+
+        chargeSwitch = new Switch(this);
+        chargeSwitch.setText("Only mine while the phone is charging");
+        chargeSwitch.setTextColor(TEXT);
+        chargeSwitch.setTypeface(Typeface.SERIF);
+        chargeSwitch.setTextSize(15);
+        chargeSwitch.setPadding(0, dp(12), 0, dp(4));
+        chargeSwitch.setOnCheckedChangeListener((b, on) -> Miner.prefs(this).edit().putBoolean("mine_charging", on).apply());
+        m.addView(chargeSwitch);
+
+        LinearLayout ar = new LinearLayout(this);
+        ar.setOrientation(LinearLayout.VERTICAL);
+        ar.setPadding(0, dp(8), 0, 0);
+        ar.addView(text("Rewards go to", 15, MUTED, false));
+        mineAddr = text("not set", 13, GOLD, true);
+        mineAddr.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        mineAddr.setTextIsSelectable(true);
+        ar.addView(mineAddr);
+        m.addView(ar);
+        Button addr = button("Change address");
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-2, -2);
+        ap.topMargin = dp(8);
+        m.addView(addr, ap);
+        addr.setOnClickListener(v -> editMineAddress(false));
+
+        View line = new View(this);
+        line.setBackgroundColor(EDGE);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, 1);
+        lp.topMargin = dp(12);
+        lp.bottomMargin = dp(6);
+        m.addView(line, lp);
+        mineStatus = row(m, "Status");
+        mineSpeed = row(m, "Speed");
+        mineNet = row(m, "Whole network");
+        mineChance = row(m, "A block about every");
+        mineFound = row(m, "Blocks found here");
+        mineTemp = row(m, "Battery temperature");
+        mineEvent = text("", 13, GOOD, false);
+        mineEvent.setPadding(0, dp(6), 0, 0);
+        m.addView(mineEvent);
+        TextView heat = text("Mining pauses by itself above " + Math.round(Miner.HOT_C) + "°C and starts again when the phone has cooled down. "
+                + "It's solo mining: each block found pays 4.2 DBNC to the address above.", 12, MUTED, false);
+        heat.setPadding(0, dp(6), 0, 0);
+        m.addView(heat);
+        showMining();
+    }
+
+    private void setThreads(int n) {
+        n = Math.max(1, Math.min(n, phone.cores));
+        Miner.prefs(this).edit().putInt("mine_threads", n).apply();
+        showMining();
+    }
+
+    private void editMineAddress(boolean thenStart) {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(8), dp(20), 0);
+        TextView how = new TextView(this);
+        how.setText("Your DBNC address (dbnc1q…). In DBNC Wallet: Receive → Copy.");
+        box.addView(how);
+        EditText e = new EditText(this);
+        e.setSingleLine(true);
+        e.setTypeface(Typeface.MONOSPACE);
+        e.setText(Miner.address(this));
+        box.addView(e);
+        // Paste fills the field without closing the dialog; Save checks the address first.
+        AlertDialog real = new AlertDialog.Builder(this)
+                .setTitle("Rewards address")
+                .setView(box)
+                .setNegativeButton("Cancel", null)
+                .setNeutralButton("Paste", null)
+                .setPositiveButton("Save", null)
+                .create();
+        real.setOnShowListener(x -> {
+            real.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+                ClipboardManager cm = getSystemService(ClipboardManager.class);
+                ClipData clip = cm.getPrimaryClip();
+                if (clip != null && clip.getItemCount() > 0 && clip.getItemAt(0).getText() != null) {
+                    e.setText(clip.getItemAt(0).getText().toString().trim());
+                }
+            });
+            real.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+                String a = e.getText().toString().trim();
+                if (a.toLowerCase(java.util.Locale.ROOT).startsWith("dabncoin:")) a = a.substring(9);
+                int q = a.indexOf('?');
+                if (q > 0) a = a.substring(0, q);
+                if (!a.startsWith("dbnc1") || a.length() < 42) {
+                    Toast.makeText(this, "That doesn't look like a DBNC address (dbnc1q…).", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                Miner.prefs(this).edit().putString("mine_address", a).putBoolean("mine", thenStart || Miner.enabled(this)).apply();
+                real.dismiss();
+                showMining();
+            });
+        });
+        real.show();
+    }
+
+    /** Settings part of the Mining panel. */
+    private void showMining() {
+        if (mineSwitch == null) return;
+        mineSwitch.setChecked(Miner.enabled(this));
+        chargeSwitch.setChecked(Miner.onlyCharging(this));
+        int t = Miner.threads(this, phone);
+        threadsView.setText(String.valueOf(t));
+        threadNote.setText(t > phone.suggestedThreads
+                ? "More threads than the suggestion usually makes the phone hotter without mining faster."
+                : t < phone.suggestedThreads ? "Fewer threads than suggested: cooler and slower." : "");
+        threadNote.setTextColor(t > phone.suggestedThreads ? BAD : MUTED);
+        boolean fast = Miner.fast(this, phone);
+        styleToggle(fastBtn, fast);
+        styleToggle(lightBtn, !fast);
+        fastBtn.setAlpha(phone.fastAllowed ? 1f : 0.4f);
+        String a = Miner.address(this);
+        mineAddr.setText(a.isEmpty() ? "not set" : a);
+    }
+
+    private void styleToggle(Button b, boolean on) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setCornerRadius(dp(12));
+        bg.setColor(on ? GOLD : PANEL);
+        bg.setStroke(dp(2), GOLD);
+        b.setBackground(bg);
+        b.setTextColor(on ? BG : GOLD);
+    }
+
+    /** Live part of the Mining panel. */
+    private void showMiningStatus() {
+        if (mineStatus == null) return;
+        boolean on = Miner.enabled(this);
+        mineStatus.setText(on ? Miner.status : "Off");
+        mineStatus.setTextColor(!on ? MUTED : Miner.good ? GOOD : GOLD);
+        mineSpeed.setText(on && Miner.rate > 0 ? speed(Miner.rate) : "–");
+        double net = Miner.networkRate;
+        mineNet.setText(net > 0 ? speed(net) : "–");
+        if (on && Miner.rate > 0 && Miner.difficulty > 0) {
+            // How long this phone alone would take on average; its share of everyone mining lately.
+            String share = net > Miner.rate ? "  (about " + Math.round(100 * Miner.rate / net) + "% of the network)" : "";
+            mineChance.setText(duration(Miner.difficulty / Miner.rate) + share);
+        } else {
+            mineChance.setText("–");
+        }
+        int found = Miner.blocksFound(this);
+        mineFound.setText(found + (found == 1 ? " block · " : " blocks · ") + (Math.round(found * 4.2 * 10) / 10.0) + " DBNC");
+        mineTemp.setText(Miner.batteryC > 0 ? String.format(java.util.Locale.US, "%.1f°C", Miner.batteryC) : "–");
+        mineTemp.setTextColor(Miner.batteryC >= Miner.HOT_C ? BAD : Miner.batteryC >= 40 ? GOLD : BRIGHT);
+        String ev = Miner.lastEvent;
+        mineEvent.setText(ev == null ? "" : ev);
+        mineEvent.setTextColor(ev != null && ev.startsWith("Found") ? GOOD : GOLD);
+    }
+
+    static String speed(double hs) {
+        if (hs >= 1e6) return String.format(java.util.Locale.US, "%.2f MH/s", hs / 1e6);
+        if (hs >= 1e3) return String.format(java.util.Locale.US, "%.2f kH/s", hs / 1e3);
+        return String.format(java.util.Locale.US, "%.0f H/s", hs);
+    }
+
+    private static String duration(double s) {
+        if (s < 120) return Math.round(s) + " seconds";
+        if (s < 7200) return Math.round(s / 60) + " minutes";
+        if (s < 172800) return String.format(java.util.Locale.US, "%.1f hours", s / 3600);
+        return Math.round(s / 86400) + " days";
+    }
+
     private void updateBatteryButton() {
         PowerManager pm = getSystemService(PowerManager.class);
         boolean free = pm.isIgnoringBatteryOptimizations(getPackageName());
@@ -404,6 +698,7 @@ public class MainActivity extends Activity {
             addnode.setText("–");
         }
         log.setText(tail.isEmpty() ? "(no log yet)" : TextUtils.join("\n", tail));
+        showMiningStatus();
     }
 
     private static String ago(long s) {

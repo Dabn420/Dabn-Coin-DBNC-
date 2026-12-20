@@ -48,3 +48,5 @@ build-miner/
 site/data/
 site/data.new/
 site/data.old/
+build-miner-host/
+build-miner-android/

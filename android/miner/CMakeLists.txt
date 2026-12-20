@@ -1,0 +1,15 @@
+# dbncminer: the RandomX hashing engine for DBNC Node's phone mining (see dbncminer.cpp).
+#   Android: android/build-miner.sh     PC (for tests): cmake -S android/miner -B build-miner-host
+cmake_minimum_required(VERSION 3.16)
+project(dbncminer C CXX ASM)
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+if(NOT CMAKE_BUILD_TYPE)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+find_package(Threads REQUIRED)
+set(RANDOMX_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../../src/randomx)
+add_subdirectory(${RANDOMX_DIR} randomx EXCLUDE_FROM_ALL)
+add_executable(dbncminer dbncminer.cpp)
+target_include_directories(dbncminer PRIVATE ${RANDOMX_DIR}/src)
+target_link_libraries(dbncminer PRIVATE randomx Threads::Threads)
