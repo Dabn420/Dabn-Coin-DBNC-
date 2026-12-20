@@ -11,5 +11,5 @@ anything else.
 
 | File | App | SHA-256 |
 |---|---|---|
-| DBNC-Node.apk | DBNC Node 1.4 | `d9376dfdf039428ce3de2442e1e26445849a66a83e38a99d85431cd383986c81` |
-| DBNC-Wallet.apk | DBNC Wallet 1.0 | `e82f20280e479b6f6111e7db39de4a1cb7ac24eddd5a0d71d2c87960a0555cd0` |
+| DBNC-Node.apk | DBNC Node 1.5 | `2ac1381ca61aea35f2ed6b097d4f98e5cb0404a8f5787eeb9f247341944661c5` |
+| DBNC-Wallet.apk | DBNC Wallet 1.1 | `35f8692e74c4f9986130bf75b5d0d93f38a9672e7cf3228771bc725d95f689ec` |
