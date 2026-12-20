@@ -185,7 +185,7 @@ final class BundleMarker {}
 extension Array where Element == UInt8 {
     init(hex: String) {
         var bytes: [UInt8] = []
-        var chars = Array(hex)
+        var chars = [Character](hex)
         if chars.count % 2 == 1 { chars.insert("0", at: 0) }
         for i in stride(from: 0, to: chars.count, by: 2) {
             bytes.append(UInt8(String(chars[i...i + 1]), radix: 16) ?? 0)

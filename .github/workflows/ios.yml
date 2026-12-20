@@ -28,7 +28,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The finished engine is kept between runs until the node's code changes.
+      - name: Engine from an earlier run
+        id: engine
+        uses: actions/cache@v4
+        with:
+          path: ios/build/${{ matrix.sdk }}/libdbncnode.a
+          key: engine-${{ matrix.sdk }}-${{ hashFiles('src/**', 'cmake/**', 'CMakeLists.txt', 'ios/build-node.sh', 'ios/include/**') }}
+
       - name: Pick the newest Xcode
+        if: steps.engine.outputs.cache-hit != 'true'
         run: |
           x=$(ls -d /Applications/Xcode_[0-9]*.app | grep -vi beta | sort -V | tail -1)
           sudo xcode-select -s "$x"
@@ -36,15 +45,18 @@ jobs:
           xcrun --sdk ${{ matrix.sdk }} --show-sdk-version
 
       - name: Tools
+        if: steps.engine.outputs.cache-hit != 'true'
         run: brew install boost ccache || brew upgrade boost ccache || true
 
       - uses: actions/cache@v4
+        if: steps.engine.outputs.cache-hit != 'true'
         with:
           path: .ccache
           key: ccache-ios-${{ matrix.sdk }}-${{ github.sha }}
           restore-keys: ccache-ios-${{ matrix.sdk }}-
 
       - name: Build the node for ${{ matrix.sdk }}
+        if: steps.engine.outputs.cache-hit != 'true'
         run: ios/build-node.sh ${{ matrix.sdk }}
 
       - uses: actions/upload-artifact@v4
