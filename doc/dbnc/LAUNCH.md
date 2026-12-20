@@ -45,12 +45,15 @@ first block is found, then restart it without that option.
 
 ## 4. Seed nodes
 
-New nodes need to find each other. Since v1.0.1 the client has three **fixed seed nodes** built in:
-three phones running the DBNC Node app (`android/`) on one home connection, each with its own
-forwarded port:
+New nodes need to find each other. The client has four **fixed seed nodes** built in, all on one home
+connection, each with its own forwarded port: the main node, an always-on Acer laptop running the
+plain node (`dabncoind`, no wallet, no mining; added in v1.0.4), and three phones running the DBNC
+Node app (`android/`, since v1.0.1). Nodes pick among the seeds at random; the order of the list does
+not matter.
 
 | Seed | Device |
 |---|---|
+| `76.135.37.18:24203` | Acer Swift 1 laptop (main node) |
 | `76.135.37.18:24200` | Galaxy A20 |
 | `76.135.37.18:24201` | Note 9 #1 |
 | `76.135.37.18:24202` | Note 9 #2 |
@@ -65,6 +68,15 @@ again, or add a DNS name (a dynamic DNS service such as Duck DNS) under `CMainPa
 `vSeeds.emplace_back("<name>.");`. More seeds in other places (any always-on computer or small
 server with port 24200 open) make the network sturdier. To check from outside that the seeds
 answer, run the **Check public nodes** workflow in GitHub Actions.
+
+The Acer runs `dabncoind` from `C:\DBNC Node` with `-datadir="C:\DBNC Node\data"` (settings:
+`listen=1`, `port=24203`, `disablewallet=1`, `natpmp=0`, plus `addnode=` lines for the phones on the
+home Wi-Fi). A Windows scheduled task named "DBNC Node" starts it at boot as SYSTEM and starts it
+again within 5 minutes if it stops; Windows Firewall allows TCP 24203 for that program only; and the
+laptop never sleeps while plugged in. A computer at home cannot reach the seeds through the home
+internet address (the router has no hairpin NAT), so home machines list the nodes' Wi-Fi addresses
+with `addnode=` (Acer `10.0.0.190:24203`, A20 `10.0.0.44:24200`, Note 9s `10.0.0.3:24201` and
+`10.0.0.142:24202`).
 
 ## 5. The mining gateway
 

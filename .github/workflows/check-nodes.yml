@@ -8,7 +8,7 @@ on:
       nodes:
         description: Nodes to check (host:port, separated by spaces)
         required: true
-        default: "76.135.37.18:24200 76.135.37.18:24201 76.135.37.18:24202"
+        default: "76.135.37.18:24203 76.135.37.18:24200 76.135.37.18:24201 76.135.37.18:24202"
 
 permissions:
   contents: read

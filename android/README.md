@@ -31,6 +31,8 @@ forwards that port to it:
 | Note 9 #1 | 24201 |
 | Note 9 #2 | 24202 |
 
+Port 24203 is taken too: the Acer laptop runs the main DBNC node there (see `doc/dbnc/LAUNCH.md`).
+
 On the app's screen, **Public node → Change settings** sets the port, the home internet address to
 announce (optional) and the **linked nodes**: the other DBNC phones on the same Wi-Fi (`ip:port`). The
 node keeps a connection to each linked node, so the phones back each other up. The settings can also be

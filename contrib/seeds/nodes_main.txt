@@ -1,5 +1,7 @@
 # Dabn Coin main network: public seed nodes built into the client.
-# Three DBNC Node phones on one home connection, each with its own forwarded port.
+# Four always-on DBNC nodes on one home connection, each with its own forwarded port.
+# The Acer laptop (24203) is the main one: a plain node (dabncoind), no wallet, no mining.
+76.135.37.18:24203 # Acer Swift 1 laptop (main node)
 76.135.37.18:24200 # Galaxy A20
 76.135.37.18:24201 # Note 9 #1
 76.135.37.18:24202 # Note 9 #2
