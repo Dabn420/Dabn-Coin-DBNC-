@@ -42,8 +42,7 @@ final class PhoneProfile {
     static PhoneProfile detect(Context ctx) {
         PhoneProfile p = new PhoneProfile();
         p.name = friendlyName(Build.MANUFACTURER, Build.MODEL);
-        p.chip = Build.VERSION.SDK_INT >= 31 ? Build.SOC_MODEL : Build.HARDWARE;
-        if (p.chip == null || "unknown".equalsIgnoreCase(p.chip)) p.chip = "";
+        p.chip = friendlyChip(Build.VERSION.SDK_INT >= 31 ? Build.SOC_MODEL : null, Build.HARDWARE, cpuinfoHardware());
         p.cores = Runtime.getRuntime().availableProcessors();
 
         // Group the cores by their top speed.
@@ -91,6 +90,48 @@ final class PhoneProfile {
                 ? cores + " cores: " + fastCores + " fast, " + efficientCores + " power-saving"
                 : cores + " cores";
         return c + " · " + Math.round(ramBytes / 1e9) + " GB";
+    }
+
+    /** The "Hardware" line of /proc/cpuinfo, e.g. "Qualcomm Technologies, Inc SDM845" (may be empty). */
+    private static String cpuinfoHardware() {
+        try (BufferedReader r = new BufferedReader(new FileReader("/proc/cpuinfo"))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                if (line.startsWith("Hardware")) return line.substring(line.indexOf(':') + 1).trim();
+            }
+        } catch (Exception ignored) {
+        }
+        return "";
+    }
+
+    /** "SM8650" -> "Snapdragon 8 Gen 3", "exynos7904" -> "Exynos 7904", "qcom" + "SDM845" -> "Snapdragon 845". */
+    static String friendlyChip(String socModel, String hardware, String cpuinfo) {
+        String[] candidates = {socModel, cpuinfo, hardware};
+        String[][] snapdragon = {
+                {"SM8750", "Snapdragon 8 Elite"}, {"SM8650", "Snapdragon 8 Gen 3"}, {"SM8635", "Snapdragon 8s Gen 3"},
+                {"SM8550", "Snapdragon 8 Gen 2"}, {"SM8475", "Snapdragon 8+ Gen 1"}, {"SM8450", "Snapdragon 8 Gen 1"},
+                {"SM8350", "Snapdragon 888"}, {"SM8250", "Snapdragon 865"}, {"SM8150", "Snapdragon 855"},
+                {"SDM845", "Snapdragon 845"}, {"MSM8998", "Snapdragon 835"}, {"MSM8996", "Snapdragon 820"},
+                {"SM7325", "Snapdragon 778G"}, {"SM7250", "Snapdragon 765G"}, {"SM7150", "Snapdragon 730"},
+                {"SM6225", "Snapdragon 680"}, {"SM6125", "Snapdragon 665"}, {"SDM660", "Snapdragon 660"},
+                {"SDM450", "Snapdragon 450"},
+        };
+        for (String c : candidates) {
+            if (c == null || c.isEmpty()) continue;
+            String u = c.toUpperCase(Locale.ROOT);
+            for (String[] k : snapdragon) if (u.contains(k[0])) return k[1];
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("EXYNOS\\s*(\\d{4})").matcher(u);
+            if (m.find()) return "Exynos " + m.group(1);
+            m = java.util.regex.Pattern.compile("\\b(?:MT|MEDIATEK\\s*MT)(\\d{4})").matcher(u);
+            if (m.find()) return "MediaTek MT" + m.group(1);
+            if (u.startsWith("GS1") || u.startsWith("ZUMA")) return "Google Tensor";
+        }
+        for (String c : candidates) {
+            if (c == null || c.isEmpty() || "unknown".equalsIgnoreCase(c)) continue;
+            if (c.equalsIgnoreCase("qcom") || c.toLowerCase(Locale.ROOT).contains("qualcomm")) return "Snapdragon";
+            return c;
+        }
+        return "";
     }
 
     private static long readLong(String path) {
