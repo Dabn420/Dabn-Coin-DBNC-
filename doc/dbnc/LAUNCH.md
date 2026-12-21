@@ -78,6 +78,10 @@ internet address (the router has no hairpin NAT), so home machines list the node
 with `addnode=` (Acer `10.0.0.190:24203`, A20 `10.0.0.44:24200`, Note 9s `10.0.0.3:24201` and
 `10.0.0.142:24202`).
 
+An off-site node keeps the network up when the home connection or power is out: a Google Cloud
+e2-micro in Oregon running the Linux node (`linux/release/`), set up with one command in Cloud
+Shell; see `contrib/dbnc/cloud/README.md`. Once it has its address, add it to the seed list.
+
 ## 5. The mining gateway
 
 Run at least one public gateway on a server next to a node (see [mining/README.md](../../mining/README.md)).
