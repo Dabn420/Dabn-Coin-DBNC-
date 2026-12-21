@@ -92,11 +92,10 @@ fi
 
 say "Budget alert (emails you if the month's bill gets near \$$BUDGET_USD)"
 account=$(gcloud billing projects describe "$project" --format='value(billingAccountName)' 2>/dev/null | sed 's#billingAccounts/##' || true)
-number=$(gcloud projects describe "$project" --format='value(projectNumber)' 2>/dev/null || true)
-if [ -n "$account" ] && [ -n "$number" ] && gc services enable billingbudgets.googleapis.com 2>/dev/null &&
+if [ -n "$account" ] && gc services enable billingbudgets.googleapis.com 2>/dev/null &&
    ! grep -qx "Dabn Coin node" <<< "$(gcloud billing budgets list --billing-account="$account" --format='value(displayName)' 2>/dev/null)"; then
   gc billing budgets create --billing-account="$account" --display-name="Dabn Coin node" \
-    --budget-amount="${BUDGET_USD}USD" --filter-projects="projects/$number" \
+    --budget-amount="${BUDGET_USD}USD" --filter-projects="projects/$project" \
     --threshold-rule=percent=0.9 --threshold-rule=percent=1.0 \
     >/dev/null && echo "Budget made." || echo "Couldn't make the budget here; you can add one under Billing > Budgets & alerts."
 else
