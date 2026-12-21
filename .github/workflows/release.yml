@@ -6,6 +6,8 @@
 #   dabncoin-win64-setup.exe, dabncoin-windows-x64.zip   from the Windows build
 #   DBNC-Node.apk, DBNC-Wallet.apk                       from android/release/ on main
 #                                                        (or carried over from the last release)
+#   dabncoin-linux-x64.tar.gz                            from linux/release/ on main, when it is
+#                                                        the same version (see linux.yml)
 #   SHA256SUMS.txt                                       checksums for all of them
 # The APKs must be signed with the Dabns Domain key (see contrib/dbnc/release-android.sh).
 # The notes come from doc/dbnc/release-notes/v<version>.md when that file exists. APK checksums
@@ -65,9 +67,21 @@ jobs:
         # From main as it is now (like the notes), so an app fixed after the Windows build still goes out.
         run: bash contrib/dbnc/release-android.sh HEAD out "$REPO"
 
+      - name: Linux node
+        # From linux/release/ on main, when it is the same version as this release.
+        run: |
+          f=linux/release/dabncoin-linux-x64.tar.gz
+          v="${{ steps.build.outputs.version }}"
+          if [ -f "$f" ] && [ "v$(tar -xzOf "$f" dabncoin-linux-x64/VERSION)" = "$v" ]; then
+            cp "$f" out/
+          else
+            echo "::warning::linux/release/ has no Linux node for $v; the release goes out without it."
+          fi
+
       - name: Checksums
         run: |
-          (cd out && sha256sum dabncoin-win64-setup.exe dabncoin-windows-x64.zip DBNC-Wallet.apk DBNC-Node.apk > SHA256SUMS.txt)
+          linux=""; [ -f out/dabncoin-linux-x64.tar.gz ] && linux=dabncoin-linux-x64.tar.gz
+          (cd out && sha256sum dabncoin-win64-setup.exe dabncoin-windows-x64.zip DBNC-Wallet.apk DBNC-Node.apk $linux > SHA256SUMS.txt)
           { echo; echo "# Files inside dabncoin-windows-x64.zip:"; grep -v "setup.exe" dl/SHA256SUMS.txt; } >> out/SHA256SUMS.txt
           cat out/SHA256SUMS.txt
           ls -la out
@@ -85,6 +99,7 @@ jobs:
               echo "- \`dabncoin-windows-x64.zip\`: the same programs without the installer."
               echo "- \`DBNC-Wallet.apk\`: DBNC Wallet for Android 9 or newer (64-bit)."
               echo "- \`DBNC-Node.apk\`: DBNC Node for Android 9 or newer (64-bit)."
+              [ -f out/dabncoin-linux-x64.tar.gz ] && echo "- \`dabncoin-linux-x64.tar.gz\`: the node and tools for Linux servers (x86_64, Ubuntu 22.04+/Debian 12+)."
               echo "- \`SHA256SUMS.txt\`: checksums for every file."
               echo
               echo "Website and explorer: https://dabn420.github.io/Dabn-Coin-DBNC-/"
