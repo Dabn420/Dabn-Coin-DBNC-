@@ -1,0 +1,120 @@
+# Builds the Dabn Coin node for 64-bit Linux (x86_64):
+#   dabncoin-linux-x64.tar.gz   dabncoind, dabncoin-cli, dabncoin-wallet, dabncoin-tx, dabncoin-util
+#
+# For servers such as the Google Cloud node (contrib/dbnc/cloud). No window/GUI.
+# Runs on Ubuntu 22.04 with GCC 12, so the programs work on Ubuntu 22.04 or newer and
+# Debian 12 or newer (glibc 2.35+). libstdc++ is linked in, so nothing else needs installing.
+#
+# It runs only when you ask: Actions tab > "Linux build" > "Run workflow", or when you push a
+# version tag. The file appears under "Artifacts" at the bottom of the run's page. To ship it
+# with a release, copy it to linux/release/ (see linux/release/README.md).
+
+name: Linux build
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    name: Linux x64
+    runs-on: ubuntu-22.04
+    timeout-minutes: 180
+    env:
+      HOST: x86_64-pc-linux-gnu
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Install GCC 12 and build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-12 g++-12 bison cmake curl make patch pkg-config python3 xz-utils
+
+      - name: Restore built libraries
+        uses: actions/cache@v4
+        with:
+          path: |
+            depends/built
+            depends/sources
+          key: depends-${{ env.HOST }}-gcc12-${{ hashFiles('depends/Makefile', 'depends/funcs.mk', 'depends/hosts/*.mk', 'depends/builders/*.mk', 'depends/packages/*.mk', 'depends/patches/**') }}
+
+      - name: Build the libraries (Boost, libevent, SQLite)
+        run: make -C depends -j"$(nproc)" HOST="$HOST" CC=gcc-12 CXX=g++-12 NO_QT=1 NO_ZMQ=1 NO_USDT=1 NO_IPC=1
+
+      - name: Configure
+        run: |
+          cmake -B build --toolchain "depends/$HOST/toolchain.cmake" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_GUI=OFF -DBUILD_TESTS=ON -DBUILD_BENCH=OFF -DBUILD_FUZZ_BINARY=OFF \
+            -DENABLE_IPC=OFF -DWITH_USDT=OFF -DWITH_ZMQ=OFF -DREDUCE_EXPORTS=ON \
+            -DCMAKE_EXE_LINKER_FLAGS='-static-libstdc++ -static-libgcc'
+
+      - name: Build
+        run: cmake --build build -j"$(nproc)"
+
+      - name: Unit tests
+        run: build/bin/test_bitcoin --log_level=test_suite --report_level=short 2>&1 | tail -n 40
+
+      - name: Check the node starts (regtest and the real network's genesis block)
+        run: |
+          set -e
+          b=build/bin
+          $b/dabncoind -version | head -n 1
+          d=$(mktemp -d)
+          $b/dabncoind -regtest -datadir="$d" -daemon -listen=0
+          for i in $(seq 30); do $b/dabncoin-cli -regtest -datadir="$d" getblockchaininfo >/dev/null 2>&1 && break; sleep 1; done
+          $b/dabncoin-cli -regtest -datadir="$d" getblockchaininfo | head -n 6
+          $b/dabncoin-cli -regtest -datadir="$d" stop
+          m=$(mktemp -d)
+          $b/dabncoind -datadir="$m" -daemon -connect=0 -listen=0 -disablewallet
+          for i in $(seq 60); do $b/dabncoin-cli -datadir="$m" getblockchaininfo >/dev/null 2>&1 && break; sleep 1; done
+          $b/dabncoin-cli -datadir="$m" getblockchaininfo | head -n 6
+          $b/dabncoin-cli -datadir="$m" getblockchaininfo | grep -q '"chain": "main"'
+          $b/dabncoin-cli -datadir="$m" stop
+          sleep 3
+
+      - name: Package
+        run: |
+          set -e
+          cml=$(cat CMakeLists.txt)
+          v() { echo "$cml" | sed -n "s/^set(CLIENT_VERSION_$1 \([0-9]*\))/\1/p"; }
+          version="$(v MAJOR).$(v MINOR).$(v BUILD)"
+          rc=$(v RC); [ "${rc:-0}" -gt 0 ] && version="${version}rc${rc}"
+          name=dabncoin-linux-x64
+          out="dist/$name"
+          mkdir -p "$out/bin"
+          for p in dabncoind dabncoin-cli dabncoin-wallet dabncoin-tx dabncoin-util; do
+            cp "build/bin/$p" "$out/bin/"
+            strip "$out/bin/$p"
+          done
+          echo "$version" > "$out/VERSION"
+          cp COPYING share/examples/dabncoin.conf "$out/"
+          cp linux/README-Linux.md "$out/README.md"
+          echo "Needs glibc: $(objdump -T "$out/bin/dabncoind" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -n 1)"
+          if objdump -p "$out/bin/dabncoind" | grep NEEDED | grep -q 'libstdc++'; then echo "::error::libstdc++ is not linked in"; exit 1; fi
+          objdump -p "$out/bin/dabncoind" | grep NEEDED
+          (cd "$out" && sha256sum bin/* > SHA256SUMS.txt)
+          tar -C dist --owner=0 --group=0 --sort=name -czf "dist/$name.tar.gz" "$name"
+          (cd dist && sha256sum "$name.tar.gz" | tee "$name.tar.gz.sha256")
+          ls -la dist
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: dabncoin-linux-x64
+          path: |
+            dist/dabncoin-linux-x64.tar.gz
+            dist/dabncoin-linux-x64.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 14
