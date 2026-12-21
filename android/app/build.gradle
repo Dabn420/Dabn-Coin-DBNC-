@@ -6,12 +6,18 @@ plugins {
 // app/src/main/jniLibs/arm64-v8a/ before this build. It ships as a "native library" so Android
 // unpacks it into a folder where apps are allowed to run programs.
 
+// `gradle :app:assembleRelease -PnodeOnly` builds "DBNC Node Only": the same node with no mining at
+// all (no Mining panel, no miner program inside), as its own app so it can sit next to DBNC Node.
+def nodeOnly = project.hasProperty('nodeOnly')
+
 android {
     namespace 'com.dabnsdomain.dbncnode'
     compileSdk 35
 
     defaultConfig {
-        applicationId 'com.dabnsdomain.dbncnode'
+        applicationId nodeOnly ? 'com.dabnsdomain.dbncnode.only' : 'com.dabnsdomain.dbncnode'
+        buildConfigField 'boolean', 'MINING', nodeOnly ? 'false' : 'true'
+        resValue 'string', 'app_name', nodeOnly ? 'DBNC Node Only' : 'DBNC Node'
         minSdk 28
         targetSdk 35
         versionCode 6
@@ -40,7 +46,10 @@ android {
     buildFeatures { buildConfig true }
 
     packaging {
-        jniLibs { useLegacyPackaging true }
+        jniLibs {
+            useLegacyPackaging true
+            if (nodeOnly) excludes += ['**/libdbncminer.so']
+        }
     }
 
     compileOptions {

@@ -119,8 +119,10 @@ public class NodeService extends Service {
         runner = new Thread(this::runLoop, "dbnc-node");
         runner.start();
         // Optional phone mining (off unless turned on in the app); it waits for the node itself.
-        if (miner == null) miner = new Miner(this);
-        miner.start();
+        if (BuildConfig.MINING) {
+            if (miner == null) miner = new Miner(this);
+            miner.start();
+        }
         handler.removeCallbacks(refresh);
         handler.postDelayed(refresh, 10_000);
     }

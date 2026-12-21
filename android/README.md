@@ -97,3 +97,11 @@ cd android && gradle :wallet:testReleaseUnitTest :wallet:assembleRelease
 `SeedTest` checks the phrase and master-key code against the official BIP39 test vectors.
 `contrib/dbnc/wallet_flow_test.py` runs the wallet's RPC steps against a desktop `dabncoind`
 (create, address check against an independent BIP32 derivation, fee preview, send, send all, restore).
+
+## DBNC Node Only (no mining)
+
+`gradle :app:assembleRelease -PnodeOnly` builds **DBNC Node Only**: the same node, with no Mining panel
+and no miner program inside (package `com.dabnsdomain.dbncnode.only`, label "DBNC Node Only"). It is
+for phones that should only ever run the node. It uses the same ports as DBNC Node, so a phone runs
+one or the other. On mobile data a phone node can connect out but cannot be reached from outside
+(carriers block incoming connections), so it is not a public node there.

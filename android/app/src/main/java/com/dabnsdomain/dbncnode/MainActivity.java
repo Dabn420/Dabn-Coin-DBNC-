@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
         if (Node.wanted(this)) NodeService.start(this);
         applyExtras(getIntent());
         // Mining was switched on before this version had the warning: it stays off until accepted here.
-        if (Miner.prefs(this).getBoolean("mine", false) && !Miner.riskAccepted(this)) askRisk(this::showMining);
+        if (BuildConfig.MINING && Miner.prefs(this).getBoolean("mine", false) && !Miner.riskAccepted(this)) askRisk(this::showMining);
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -87,7 +87,7 @@ public class MainActivity extends Activity {
     private void applyExtras(Intent intent) {
         if (intent == null || intent.getExtras() == null) return;
         Bundle x = intent.getExtras();
-        applyMiningExtras(x);
+        if (BuildConfig.MINING) applyMiningExtras(x);
         if (!x.containsKey("port") && !x.containsKey("links") && !x.containsKey("public_ip")) {
             intent.replaceExtras((Bundle) null);
             return;
@@ -301,7 +301,7 @@ public class MainActivity extends Activity {
         note.setPadding(0, dp(6), 0, 0);
         node.addView(note);
 
-        buildMiningPanel(root);
+        if (BuildConfig.MINING) buildMiningPanel(root);
 
         LinearLayout lan = panel(root, "Connect your PC");
         wifi = text("–", 15, BRIGHT, false);
