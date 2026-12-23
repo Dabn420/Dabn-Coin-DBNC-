@@ -2,8 +2,18 @@
 
 # Dabn Coin (DBNC)
 
-> **Dabn Coin is made for Windows PCs.** The wallet, node and mining guide are for
-> 64-bit Windows 10 and 11. **An Android app is planned for later.**
+## Start here
+
+| | |
+|---|---|
+| **1. [Get the Wallet](https://dabn420.github.io/Dabn-Coin-DBNC-/#download)** | Hold, send and receive DBNC. Windows and Android. |
+| **2. [Mine DBNC](https://dabn420.github.io/Dabn-Coin-DBNC-/#mine)** | Earn 4.2 DBNC for every block you find. |
+| **3. [DBNC Shop](https://dabn420.github.io/Dabn-Coin-DBNC-/shop/)** | Spend your DBNC on Dabns Domain games and apps. |
+| [Explorer](https://dabn420.github.io/Dabn-Coin-DBNC-/explorer/) | Look up blocks, payments and addresses. |
+| [Run a Node](https://dabn420.github.io/Dabn-Coin-DBNC-/#node) | Help keep the network going. |
+| [Website](https://dabn420.github.io/Dabn-Coin-DBNC-/) | Everything in one place. |
+
+## About Dabn Coin
 
 Dabn Coin is a proof-of-work cryptocurrency for the Dabns Domain community. Anyone can mine it
 with an ordinary PC using [XMRig](https://github.com/xmrig/xmrig): the CPU does most of the work, and
