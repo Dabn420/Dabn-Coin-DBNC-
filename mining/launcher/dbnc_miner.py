@@ -86,7 +86,6 @@ XMRIG_VERSION = "6.27.0"
 XMRIG_URL = f"https://github.com/xmrig/xmrig/releases/download/v{XMRIG_VERSION}/xmrig-{XMRIG_VERSION}-windows-x64.zip"
 XMRIG_SHA256 = {
     "xmrig.exe": "b4cb89df0aaa03aea57a4d91359c6a2ce6034b9ecc0c8d36f381e79d9b2b435c",
-    "WinRing0x64.sys": "11bd2c9f9e2397c9a16e0990e4ed2cf0679498fe0fd418a3dfdac60b5c160ee5",
 }
 
 # Dabns Domain colours (the same as the gateway dashboard).
@@ -578,6 +577,9 @@ class Runner:
             "title": False,
             "print-time": 10,
             "cpu": {"enabled": True, "huge-pages": True, "max-threads-hint": int(self.s["cpu_percent"])},
+            # Never touch the CPU's MSRs: on Windows that needs the WinRing0 driver, which has a known
+            # security hole. Without this XMRig prints "FAILED TO APPLY MSR MOD" at every start.
+            "randomx": {"wrmsr": False, "rdmsr": False},
             "opencl": False,
             "cuda": False,
             "pools": [{"algo": "rx/0", "url": f"127.0.0.1:{STRATUM_PORT}",

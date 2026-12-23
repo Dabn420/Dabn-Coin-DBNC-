@@ -22,7 +22,6 @@ permissions:
 env:
   XMRIG_VERSION: '6.27.0'
   XMRIG_EXE_SHA256: 'b4cb89df0aaa03aea57a4d91359c6a2ce6034b9ecc0c8d36f381e79d9b2b435c'
-  WINRING0_SHA256: '11bd2c9f9e2397c9a16e0990e4ed2cf0679498fe0fd418a3dfdac60b5c160ee5'
 
 jobs:
   exe:
@@ -116,11 +115,9 @@ jobs:
           curl -fsSL -o xmrig.zip "https://github.com/xmrig/xmrig/releases/download/$tag/$name"
           unzip -q xmrig.zip -d xmrig-src
           exe=$(find xmrig-src -name xmrig.exe | head -1)
-          dir=$(dirname "$exe")
           echo "$XMRIG_EXE_SHA256  $exe" | sha256sum -c -
-          echo "$WINRING0_SHA256  $dir/WinRing0x64.sys" | sha256sum -c -
           mkdir -p "pkg/DBNC Miner/xmrig"
-          cp "$exe" "$dir/WinRing0x64.sys" "pkg/DBNC Miner/xmrig/"
+          cp "$exe" "pkg/DBNC Miner/xmrig/"
 
       - name: Zip
         run: |
