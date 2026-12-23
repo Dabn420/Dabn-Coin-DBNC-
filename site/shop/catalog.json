@@ -32,6 +32,20 @@
     "sha256": "3cb3d69f5077aacfee803c85a30cf90d0f9151c5eef7052a1efad7ee73d360e6",
     "sealed_key": "02f3980f99e0a9b0c85c942d22c88ba85a970d994713e70b773998e6d3b8b0098aa06a826e30fce15d3c3dbd585a561361a331c6253ad970d17398ad2a95696bd4d0e147981a109c688436a405c635c2d37cf4aaeb70075644a32b89a2"
    }
+  },
+  {
+   "id": 3,
+   "name": "RigCleaner for Android",
+   "description": "An Android cleaner with a black and green terminal look. Clears junk, finds big and duplicate files, and shows CPU, RAM and battery. No ads, no internet permission. Android 11 or newer.",
+   "price": "4200",
+   "added": "2026-12-22",
+   "file": {
+    "url": "files/3-RigCleaner-for-Android.dbncshop",
+    "name": "RigCleaner-1.2.apk",
+    "size": 23267986,
+    "sha256": "a9960498dde609395019e5d03be1d01aa8f616ed818c4a1f18c57f4e68612724",
+    "sealed_key": "02b810d77d16bf48b40b4147a7067978b3de5dd9ab43494d8a42d0be13f43393cf6107cf82eaac24880a72545937a2a3fde8dd67f82a9a01483eb90a3b7cd20afc66f7f9f914abe1434d9b877d1fe4c0544ff81179f94a39376cea4487"
+   }
   }
  ]
 }
