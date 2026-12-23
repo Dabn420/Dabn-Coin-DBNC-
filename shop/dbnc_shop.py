@@ -518,8 +518,8 @@ class Ui:
 
 class ShopWindow(Ui):
     STATUS_TEXT = {
-        "paid-waiting": "Paid · waiting for a block",
-        "confirmed": "Paid · unlocking (up to ~10 min)",
+        "paid-waiting": "Paid · waiting for a block, then the\n10-minute explorer update",
+        "confirmed": "Paid · unlocks with the next\n10-minute explorer update",
         "unlock": "Unlocking…",
         "ready": "Yours",
         "underpaid": "Payment too small",
@@ -686,7 +686,7 @@ class ShopWindow(Ui):
                 tk.Label(right, text="Yours", bg=PANEL, fg=GOOD, font=(SERIF, 9, "bold")).pack(anchor="e")
             elif pending:
                 tk.Label(right, text=self.STATUS_TEXT.get(pending[1], pending[1]), bg=PANEL, fg=GOLD,
-                         font=(SERIF, 10, "bold")).pack(anchor="e", pady=(6, 0))
+                         font=(SERIF, 10, "bold"), justify="right").pack(anchor="e", pady=(6, 0))
             else:
                 b = self.button(right, "Buy", lambda i=item: self.buy(i))
                 b.pack(anchor="e", pady=(6, 0))
@@ -708,8 +708,9 @@ class ShopWindow(Ui):
                 APP_NAME, f"Buy {item['name']} for {item['price']} DBNC?\n\n"
                           f"It's paid from your wallet \"{w['name'] or 'default'}\" to the Dabns Domain shop, plus a "
                           f"network fee of well under 0.001 DBNC. Payments can't be undone.\n\n"
-                          f"It unlocks here once the payment is in a block and the shop has updated "
-                          f"(usually 10–30 minutes).", parent=self.root):
+                          f"Reminder: purchases unlock with the 10-minute explorer updates. Once your "
+                          f"payment is in a block, the next update unlocks it here (usually 10–30 "
+                          f"minutes in all).", parent=self.root):
             return
         passphrase = None
         if w["encrypted"]:
@@ -720,7 +721,7 @@ class ShopWindow(Ui):
         self.status.configure(text=f"Paying for {item['name']}…", fg=GOLD)
 
         def done(rec):
-            self.status.configure(text=f"Paid. Order {rec['txid'][:16]}… waits for the next block.", fg=GOOD)
+            self.status.configure(text=f"Paid. Order {rec['txid'][:16]}… waits for a block, then the 10-minute explorer update.", fg=GOOD)
             self.refresh()
 
         def fail(e):

@@ -9,6 +9,8 @@
 <link rel="stylesheet" href="../assets/style.css">
 <style>
   .items { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .reminder { border: 2px solid var(--gold2); border-radius: 10px; padding: 10px 14px; margin: 0 0 16px; }
+  .reminder b { color: var(--gold); }
   .item h3 { margin: 0 0 6px; color: var(--gold); }
   .item .price { color: var(--bright); font-size: 24px; font-weight: 700; float: right; margin-left: 12px; }
   .item .file { color: var(--muted); font-size: 14px; margin-top: 8px; }
@@ -45,6 +47,8 @@
 
   <section id="items">
     <h2>In the shop</h2>
+    <p class="reminder"><b>Reminder:</b> purchases unlock with the <b>10-minute explorer updates</b>. After you buy, your item
+      is usually ready in 10–30 minutes.</p>
     <div class="items" id="item-list">
       <div class="panel"><p class="muted">Loading…</p></div>
     </div>
@@ -58,7 +62,7 @@
           <li>Install <a href="../#download">Dabn Coin</a> and get some DBNC (mine it with DBNC Miner, or have someone send you some).</li>
           <li>Unzip <b>DBNC Shop</b> and open <b>DBNC Shop.exe</b> while the Dabn Coin wallet is open.</li>
           <li>Press <b>Buy</b>. The payment and your order go out together from your wallet.</li>
-          <li>Once the payment is in a block and the shop has updated (usually <b>10–30 minutes</b>), the item says
+          <li>Once the payment is in a block, the next <b>10-minute explorer update</b> unlocks it (usually 10–30 minutes in all), the item says
             <b>Yours</b>: press <b>Download</b>.</li>
         </ol>
       </div>

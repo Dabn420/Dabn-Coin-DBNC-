@@ -40,10 +40,6 @@ permissions:
   id-token: write
   actions: write   # to start the next update
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   timer:
     # Chained runs wait here first: the explorer-timer environment's wait timer (no runner used).
@@ -54,12 +50,19 @@ jobs:
       - run: echo "Waited; updating the explorer."
 
   build:
+    # One build at a time. The timer job above isn't in this group, so a push (a website or shop
+    # change) goes straight through instead of waiting behind the explorer's 8-minute timer.
+    concurrency:
+      group: pages-build
+      cancel-in-progress: false
     needs: timer
     if: ${{ !cancelled() && needs.timer.result != 'failure' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main   # the newest site, not the one from when a timed run was started
 
       - name: Runtime libraries
         run: sudo apt-get update -qq && sudo apt-get install -y -qq libevent-dev libboost-dev python3-cryptography >/dev/null
@@ -128,6 +131,9 @@ jobs:
           path: site
 
   deploy:
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
     needs: build
     # Explicit, because the timer job is skipped on ordinary runs and GitHub would skip this too.
     if: ${{ !cancelled() && needs.build.result == 'success' }}
@@ -157,4 +163,9 @@ jobs:
           elapsed=$(( $(date +%s) - $(date -d "$created" +%s) ))
           echo "This update started ${elapsed}s ago."
           if [ "$elapsed" -lt 540 ]; then sleep $(( 540 - elapsed )); fi
+          # Only one timed run at a time: if one is already waiting (the hourly backup can start a
+          # second line of updates), leave it to that one.
+          waiting=$(gh run list -R "${{ github.repository }}" -w pages.yml -L 20 --json databaseId,event,status \
+            -q '[.[] | select(.databaseId != ${{ github.run_id }} and .event == "workflow_dispatch" and (.status == "waiting" or .status == "queued" or .status == "pending"))] | length')
+          if [ "${waiting:-0}" -gt 0 ]; then echo "The next update is already waiting."; exit 0; fi
           gh workflow run pages.yml -R "${{ github.repository }}" --ref main -f chain=true
