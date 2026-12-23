@@ -30,6 +30,8 @@ on:
     paths:
       - "site/**"
       - "contrib/dbnc/explorer/**"
+      - "shop/fulfill.py"
+      - "shop/dbnc_shop_core.py"
       - ".github/workflows/pages.yml"
 
 permissions:
@@ -60,7 +62,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Runtime libraries
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libevent-dev libboost-dev >/dev/null
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libevent-dev libboost-dev python3-cryptography >/dev/null
 
       - name: Node program (cached)
         id: nodebin
@@ -96,6 +98,15 @@ jobs:
             -rpcbind=127.0.0.1 -rpcallowip=127.0.0.1 -dbcache=100 -maxconnections=16
           python3 contrib/dbnc/explorer/build_data.py --datadir chain --out site --wait-sync 300
           grep -E "peer connected|fixed seeds" chain/debug.log | tail -5 || true
+
+      - name: DBNC Shop orders
+        # Unlocks paid shop orders (shop/fulfill.py). Never stops the explorer update.
+        continue-on-error: true
+        env:
+          DBNC_SHOP_KEY: ${{ secrets.DBNC_SHOP_KEY }}
+        run: |
+          /usr/bin/python3 shop/fulfill.py --datadir chain --catalog site/shop/catalog.json \
+            --out site/shop/orders.json --state chain/shop-state.json
 
       - name: Stop the node
         if: always()

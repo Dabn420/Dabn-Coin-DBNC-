@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DBNC Shop · Dabns Domain</title>
+<meta name="description" content="DBNC Shop: buy Dabns Domain games and apps with Dabn Coin (DBNC), straight from your own wallet. No account, no server, no card.">
+<link rel="icon" href="../assets/favicon.png">
+<link rel="stylesheet" href="../assets/style.css">
+<style>
+  .items { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .item h3 { margin: 0 0 6px; color: var(--gold); }
+  .item .price { color: var(--bright); font-size: 24px; font-weight: 700; float: right; margin-left: 12px; }
+  .item .file { color: var(--muted); font-size: 14px; margin-top: 8px; }
+  @media (max-width: 860px) { .items { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../assets/dbnc.png" alt=""><span>DABN COIN</span></a>
+    <nav class="nav">
+      <a href="../explorer/">Explorer</a>
+      <a href="./" class="on">Shop</a>
+      <a href="../#download">Download</a>
+      <a href="https://github.com/Dabn420/Dabn-Coin-DBNC-">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="hero">
+    <div>
+      <h1>DBNC SHOP<small>Dabns Domain games and apps, paid in Dabn Coin</small></h1>
+      <p>Spend the DBNC you mine on Dabns Domain games and apps for Windows. You pay straight from your own wallet:
+        no account, no card and no middleman. What you buy unlocks only for you.</p>
+      <div class="actions">
+        <a class="btn" href="download/DBNC-Shop-win64.zip">⬇ DBNC Shop for Windows</a>
+        <a class="btn ghost" href="../#mine">Get DBNC: mine it</a>
+      </div>
+      <p class="small muted" id="dl-note">Windows 10 or 11, 64-bit. Needs the Dabn Coin wallet on the same PC.</p>
+    </div>
+    <img class="coin" src="../assets/dbnc.png" alt="Dabn Coin">
+  </div>
+
+  <section id="items">
+    <h2>In the shop</h2>
+    <div class="items" id="item-list">
+      <div class="panel"><p class="muted">Loading…</p></div>
+    </div>
+  </section>
+
+  <section id="how">
+    <h2>How buying works</h2>
+    <div class="grid2">
+      <div class="panel">
+        <ol class="steps">
+          <li>Install <a href="../#download">Dabn Coin</a> and get some DBNC (mine it with DBNC Miner, or have someone send you some).</li>
+          <li>Unzip <b>DBNC Shop</b> and open <b>DBNC Shop.exe</b> while the Dabn Coin wallet is open.</li>
+          <li>Press <b>Buy</b>. The payment and your order go out together from your wallet.</li>
+          <li>Once the payment is in a block and the shop has updated (usually <b>10–30 minutes</b>), the item says
+            <b>Yours</b>: press <b>Download</b>.</li>
+        </ol>
+      </div>
+      <div class="panel">
+        <h3>Good to know</h3>
+        <p>Each purchase carries a one-time key made on your PC. The shop's unlock is locked to that key, so only the
+          PC that bought an item can open it. Keep <b>Documents\DBNC Shop\purchases backup.json</b>: copy it to a new PC
+          to download your items there.</p>
+        <p>DBNC Shop never asks for your 12 words or private keys. A wallet passphrase is typed into DBNC Shop and goes
+          only to your own wallet.</p>
+        <p class="small muted">Payments can't be undone. Prices are in DBNC. Windows may warn about an unknown publisher:
+          choose <i>More info → Run anyway</i>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    DBNC Shop is part of Dabn Coin, open source (MIT) with no warranty. Made by <span class="gold">Dabns Domain</span> ·
+    <a href="../explorer/">Explorer</a> · <a href="https://github.com/Dabn420/Dabn-Coin-DBNC-/tree/main/shop">Source</a>
+  </div>
+</footer>
+
+<script src="../assets/common.js"></script>
+<script>
+(async function items() {
+  const list = document.getElementById("item-list");
+  const soon = '<div class="panel"><h3 class="gold">Opening soon</h3><p>Dabns Domain games and apps will be sold here ' +
+               'for Dabn Coin. Keep mining!</p></div>';
+  let cat;
+  try { cat = await DBNC.json("catalog.json"); } catch (e) { list.innerHTML = soon; return; }
+  const items = (cat.items || []).filter(i => !i.hidden && !i.removed);
+  if (!items.length) { list.innerHTML = soon; return; }
+  list.innerHTML = items.map(i => {
+    const mb = i.file.size / 1e6;
+    return `<div class="panel item"><span class="price">${DBNC.esc(i.price)} DBNC</span><h3>${DBNC.esc(i.name)}</h3>` +
+      `<p>${DBNC.esc(i.description || "")}</p>` +
+      `<div class="file">${DBNC.esc(i.file.name)}${mb >= 0.1 ? " · " + mb.toFixed(1) + " MB" : ""} · buy it in the DBNC Shop app</div></div>`;
+  }).join("");
+})();
+</script>
+</body>
+</html>

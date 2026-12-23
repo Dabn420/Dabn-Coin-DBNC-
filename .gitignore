@@ -52,3 +52,4 @@ site/data.old/
 build-miner-host/
 build-miner-android/
 /build-ios-*/
+shop/version.txt
