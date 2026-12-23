@@ -4,5 +4,20 @@
  "address": "dbnc1qf6qtyhmpc4tvknmyvaj5aa34egt8qc5evqgne0",
  "pubkey": "036d430f85bb8ff04f3ea9696aac9595b5cb796fd97d971e9ceb2385845ae1d183",
  "start_height": 1698,
- "items": []
+ "items": [
+  {
+   "id": 1,
+   "name": "Threadbare",
+   "description": "A text-only RPG auto-battler. Loot, upgrade, achieve, and watch the game grow.",
+   "price": "420",
+   "added": "2026-12-22",
+   "file": {
+    "url": "files/1-Threadbare.dbncshop",
+    "name": "Threadbare Setup 1.0.0.exe",
+    "size": 258353,
+    "sha256": "df14926371ba41df0875a0dd6f38e0cf7b3ecffe328289cb8e0844edcf5a1df4",
+    "sealed_key": "02c3c329f6e42c0bbb0e614e0a432fe65d1b15ff3c9df041ceb01e43048c8536cc797f9e7b7701e329f630bc0078d018ed299aba03a07d57486a13887df87bed9681c0cc412d943de2e2ab18d26adb379bc1e0e2a8e1f33007180287e3"
+   }
+  }
+ ]
 }
