@@ -18,6 +18,20 @@
     "sha256": "df14926371ba41df0875a0dd6f38e0cf7b3ecffe328289cb8e0844edcf5a1df4",
     "sealed_key": "02c3c329f6e42c0bbb0e614e0a432fe65d1b15ff3c9df041ceb01e43048c8536cc797f9e7b7701e329f630bc0078d018ed299aba03a07d57486a13887df87bed9681c0cc412d943de2e2ab18d26adb379bc1e0e2a8e1f33007180287e3"
    }
+  },
+  {
+   "id": 2,
+   "name": "RigCleaner",
+   "description": "A PC cleaner with a black and green terminal look. Cleans junk and updates drivers, programs and Windows. No ads, no subscriptions.",
+   "price": "4200",
+   "added": "2026-12-22",
+   "file": {
+    "url": "files/2-RigCleaner.dbncshop",
+    "name": "RigCleaner.exe",
+    "size": 256000,
+    "sha256": "3cb3d69f5077aacfee803c85a30cf90d0f9151c5eef7052a1efad7ee73d360e6",
+    "sealed_key": "02f3980f99e0a9b0c85c942d22c88ba85a970d994713e70b773998e6d3b8b0098aa06a826e30fce15d3c3dbd585a561361a331c6253ad970d17398ad2a95696bd4d0e147981a109c688436a405c635c2d37cf4aaeb70075644a32b89a2"
+   }
   }
  ]
 }
