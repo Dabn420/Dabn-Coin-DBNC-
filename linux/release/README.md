@@ -11,4 +11,4 @@ artifact, replace the file here (same name), update the table below and the vers
 
 | File | Version | Built by | SHA-256 |
 |---|---|---|---|
-| dabncoin-linux-x64.tar.gz | 1.0.4 | Linux build run 50723287295 | `deee99bd6bc9ba6657260ba1d3603d0ecceba1818f0d62ee7c4de1f294278e36` |
+| dabncoin-linux-x64.tar.gz | 1.0.5 | Linux build run 51470523573 | `ced1514e8b8e81525c3d63cfb15ba85d49600c6ae93695209c7aa5216604a781` |
