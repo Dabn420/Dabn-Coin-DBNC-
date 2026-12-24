@@ -13,9 +13,9 @@
 #   /swapfile                1 GB of swap (the e2-micro has 1 GB of memory)
 set -euo pipefail
 
-DBNC_VERSION="1.0.4"
-DBNC_URL="https://raw.githubusercontent.com/Dabn420/Dabn-Coin-DBNC-/4511b35d4cbb48817d95929c11064bb4e49d05c3/linux/release/dabncoin-linux-x64.tar.gz"
-DBNC_SHA256="deee99bd6bc9ba6657260ba1d3603d0ecceba1818f0d62ee7c4de1f294278e36"
+DBNC_VERSION="1.0.5"
+DBNC_URL="https://raw.githubusercontent.com/Dabn420/Dabn-Coin-DBNC-/4463bb682cc87a3682f671a10673c1dbb24e6ca6/linux/release/dabncoin-linux-x64.tar.gz"
+DBNC_SHA256="ced1514e8b8e81525c3d63cfb15ba85d49600c6ae93695209c7aa5216604a781"
 PORT=24200
 # Dabn Coin's home nodes (the node finds the rest of the network through them and the built-in seeds).
 HOME_NODES="76.135.37.18:24203 76.135.37.18:24200 76.135.37.18:24201 76.135.37.18:24202"
