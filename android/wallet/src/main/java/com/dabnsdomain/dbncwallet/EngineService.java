@@ -125,7 +125,7 @@ public class EngineService extends Service {
             long started = System.currentTimeMillis();
             state = "starting";
             try {
-                Engine.writeConfIfMissing(this);
+                Engine.prepare(this);
                 File dir = Engine.dataDir(this);
                 ProcessBuilder pb = new ProcessBuilder(Engine.command(this));
                 pb.directory(dir);

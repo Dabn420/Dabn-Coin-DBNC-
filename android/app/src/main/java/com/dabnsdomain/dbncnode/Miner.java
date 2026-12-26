@@ -349,7 +349,9 @@ final class Miner {
         try {
             Object result = Node.rpc(ctx, "submitblock", new JSONArray().put(w.blockHex(nonce)));
             String r = result == null || JSONObject.NULL.equals(result) ? null : String.valueOf(result);
-            if (r == null || "duplicate".equals(r) || "inconclusive".equals(r)) {
+            if ("inconclusive".equals(r)) {
+                lastEvent = "Block " + w.height + " came second, so it pays nothing.";
+            } else if (r == null || "duplicate".equals(r)) {
                 SharedPreferences p = prefs(ctx);
                 String line = w.height + " " + (System.currentTimeMillis() / 1000) + " " + w.reward + " " + hash;
                 String recent = p.getString("mine_recent", "");

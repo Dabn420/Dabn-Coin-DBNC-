@@ -134,7 +134,7 @@ public class NodeService extends Service {
             long started = System.currentTimeMillis();
             state = "starting";
             try {
-                Node.writeConfIfMissing(this);
+                Node.prepare(this);
                 File dir = Node.dataDir(this);
                 ProcessBuilder pb = new ProcessBuilder(Node.command(this));
                 pb.directory(dir);

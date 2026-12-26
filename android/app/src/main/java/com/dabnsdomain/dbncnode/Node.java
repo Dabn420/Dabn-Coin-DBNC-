@@ -45,10 +45,23 @@ final class Node {
         return ctx.getApplicationInfo().nativeLibraryDir + "/libdabncoind.so";
     }
 
-    /** Settings for a small always-on node that relays blocks for the PCs on the same Wi-Fi. */
-    static void writeConfIfMissing(Context ctx) throws Exception {
+    /**
+     * Gets the node's files ready. A power cut can leave a file empty, and the node refuses to start
+     * with a damaged settings.json. This node keeps nothing in it, so a damaged
+     * one is put aside and the node makes a new one.
+     */
+    static void prepare(Context ctx) throws Exception {
+        File settings = new File(dataDir(ctx), "settings.json");
+        if (settings.exists()) {
+            try {
+                new JSONObject(new String(Files.readAllBytes(settings.toPath()), StandardCharsets.UTF_8));
+            } catch (org.json.JSONException e) {
+                //noinspection ResultOfMethodCallIgnored
+                settings.renameTo(new File(dataDir(ctx), "settings.json.damaged"));
+            }
+        }
         File conf = new File(dataDir(ctx), "dabncoin.conf");
-        if (conf.exists()) return;
+        if (conf.length() > 0) return;
         String text = "# DBNC Node on Android. Edit with care; the app restarts the node to apply changes.\n"
                 + "listen=1\n"
                 + "server=1\n"
@@ -59,8 +72,9 @@ final class Node {
                 + "maxconnections=40\n"
                 + "printtoconsole=0\n"
                 + "listenonion=0\n";
-        try (OutputStream out = new FileOutputStream(conf)) {
+        try (FileOutputStream out = new FileOutputStream(conf)) {
             out.write(text.getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync(); // on the disk, also when the power goes right after
         }
     }
 

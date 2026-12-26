@@ -57,9 +57,23 @@ final class Engine {
         return ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    static void writeConfIfMissing(Context ctx) throws Exception {
+    /**
+     * Gets the node's files ready. A power cut can leave a file empty, and the node refuses to start
+     * with a damaged settings.json. That file only says which wallets to open, and
+     * the app opens its own wallet by itself, so a damaged one is put aside.
+     */
+    static void prepare(Context ctx) throws Exception {
+        File settings = new File(dataDir(ctx), "settings.json");
+        if (settings.exists()) {
+            try {
+                new JSONObject(new String(Files.readAllBytes(settings.toPath()), StandardCharsets.UTF_8));
+            } catch (org.json.JSONException e) {
+                //noinspection ResultOfMethodCallIgnored
+                settings.renameTo(new File(dataDir(ctx), "settings.json.damaged"));
+            }
+        }
         File conf = new File(dataDir(ctx), "dabncoin.conf");
-        if (conf.exists()) return;
+        if (conf.length() > 0) return;
         String text = "# DBNC Wallet's own node. It connects out to the Dabn Coin network and runs while the wallet is open.\n"
                 + "server=1\n"
                 + "listen=0\n"
@@ -72,8 +86,9 @@ final class Engine {
                 + "printtoconsole=0\n"
                 + "shrinkdebugfile=1\n"
                 + "fallbackfee=0.00002\n";
-        try (OutputStream out = new FileOutputStream(conf)) {
+        try (FileOutputStream out = new FileOutputStream(conf)) {
             out.write(text.getBytes(StandardCharsets.UTF_8));
+            out.getFD().sync(); // on the disk, also when the power goes right after
         }
     }
 
