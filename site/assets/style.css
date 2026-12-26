@@ -149,3 +149,8 @@ section[id] { scroll-margin-top: 70px; }
 .links.more .link b { font-size: 18px; }
 @media (max-width: 860px) { .links { grid-template-columns: 1fr; gap: 12px; } }
 @media (max-width: 860px) { .nav { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; min-width: 0; scrollbar-width: none; } }
+/* the easy download, above the separate programs */
+.easy { border-color: #ffcf3f; margin-bottom: 26px; }
+.sep { margin: 0 0 4px; }
+.sepnote { margin: 0 0 14px; }
+@media (min-width: 861px) { .easy .dl { flex-direction: row; } .easy .dl .btn { flex: 1; } }
