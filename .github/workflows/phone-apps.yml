@@ -1,0 +1,41 @@
+# Puts new phone apps on the newest release: Actions -> "Publish phone apps" -> Run workflow.
+#
+# For when only an Android app changed. It takes the APKs from android/release/ on main, checks that
+# they carry the Dabns Domain key and match the checksums in the release notes, then replaces only
+# the APKs, their lines in SHA256SUMS.txt and the notes. The Windows and Linux files aren't touched.
+name: Publish phone apps
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apps:
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the apps
+        run: bash contrib/dbnc/release-android.sh HEAD out "$REPO"
+
+      - name: Checksums and notes
+        run: |
+          v=$(gh release view -R "$REPO" --json tagName -q .tagName)
+          echo "v=$v" >> "$GITHUB_ENV"
+          notes="doc/dbnc/release-notes/$v.md"
+          [ -f "$notes" ] || { echo "::error::$notes is missing."; exit 1; }
+          gh release download "$v" -R "$REPO" -p SHA256SUMS.txt -D old
+          python3 contrib/dbnc/phone_app_sums.py out "$notes" old/SHA256SUMS.txt > out/SHA256SUMS.txt
+          cat out/SHA256SUMS.txt
+
+      - name: Publish
+        run: |
+          gh release upload "$v" -R "$REPO" --clobber out/*.apk
+          gh release upload "$v" -R "$REPO" --clobber out/SHA256SUMS.txt
+          gh release edit "$v" -R "$REPO" --notes-file "doc/dbnc/release-notes/$v.md"
+          echo "New phone apps are on https://github.com/$REPO/releases/tag/$v" >> "$GITHUB_STEP_SUMMARY"

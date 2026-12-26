@@ -4,7 +4,7 @@
 # build's CMakeLists.txt, and creates the GitHub release v<version> at the exact commit that was
 # built, with:
 #   dabncoin-win64-setup.exe, dabncoin-windows-x64.zip   from the Windows build
-#   DBNC-Node.apk, DBNC-Wallet.apk                       from android/release/ on main
+#   DBNC-Node.apk, DBNC-Node-Only.apk, DBNC-Wallet.apk   from android/release/ on main
 #                                                        (or carried over from the last release)
 #   dabncoin-linux-x64.tar.gz                            from linux/release/ on main, when it is
 #                                                        the same version (see linux.yml)
@@ -81,7 +81,7 @@ jobs:
       - name: Checksums
         run: |
           linux=""; [ -f out/dabncoin-linux-x64.tar.gz ] && linux=dabncoin-linux-x64.tar.gz
-          (cd out && sha256sum dabncoin-win64-setup.exe dabncoin-windows-x64.zip DBNC-Wallet.apk DBNC-Node.apk $linux > SHA256SUMS.txt)
+          (cd out && sha256sum dabncoin-win64-setup.exe dabncoin-windows-x64.zip DBNC-Wallet.apk DBNC-Node.apk DBNC-Node-Only.apk $linux > SHA256SUMS.txt)
           { echo; echo "# Files inside dabncoin-windows-x64.zip:"; grep -v "setup.exe" dl/SHA256SUMS.txt; } >> out/SHA256SUMS.txt
           cat out/SHA256SUMS.txt
           ls -la out
@@ -99,6 +99,7 @@ jobs:
               echo "- \`dabncoin-windows-x64.zip\`: the same programs without the installer."
               echo "- \`DBNC-Wallet.apk\`: DBNC Wallet for Android 9 or newer (64-bit)."
               echo "- \`DBNC-Node.apk\`: DBNC Node for Android 9 or newer (64-bit)."
+              echo "- \`DBNC-Node-Only.apk\`: DBNC Node Only, without mining, for Android 9 or newer (64-bit)."
               [ -f out/dabncoin-linux-x64.tar.gz ] && echo "- \`dabncoin-linux-x64.tar.gz\`: the node and tools for Linux servers (x86_64, Ubuntu 22.04+/Debian 12+)."
               echo "- \`SHA256SUMS.txt\`: checksums for every file."
               echo
@@ -107,7 +108,7 @@ jobs:
           fi
           # APK checksums in the notes must match the files being published; add them if missing.
           added=""
-          for apk in DBNC-Wallet.apk DBNC-Node.apk; do
+          for apk in DBNC-Wallet.apk DBNC-Node.apk DBNC-Node-Only.apk; do
             sum=$(sha256sum "out/$apk" | cut -d' ' -f1)
             if grep -q "^$apk SHA-256:" notes.md; then
               if ! grep -q "^$apk SHA-256: \`$sum\`" notes.md; then

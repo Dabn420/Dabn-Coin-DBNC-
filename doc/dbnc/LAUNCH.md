@@ -125,8 +125,8 @@ else: a fair launch means nobody, including you, mines before the announcement.
 2. Run **Actions → Windows build → Run workflow** and wait for it to finish (about 20 minutes).
 3. Run **Actions → Publish release → Run workflow**. That's the only click. It takes the newest
    successful Windows build, reads its version, and creates the release `v<version>` at the commit
-   that was built, with the installer, the zip, `DBNC-Node.apk`, `DBNC-Wallet.apk` and
-   `SHA256SUMS.txt` for all of them. The APKs come from `android/release/` (an app that isn't
+   that was built, with the installer, the zip, `DBNC-Node.apk`, `DBNC-Node-Only.apk`,
+   `DBNC-Wallet.apk` and `SHA256SUMS.txt` for all of them. The APKs come from `android/release/` (an app that isn't
    there is carried over from the last release), must be signed with the Dabns Domain key, and
    must match any checksum written in the notes; otherwise nothing is published. The website's
    download buttons point at the newest release.

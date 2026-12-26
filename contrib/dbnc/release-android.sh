@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts DBNC-Node.apk and DBNC-Wallet.apk into a release folder and checks them.
+# Puts DBNC-Node.apk, DBNC-Node-Only.apk and DBNC-Wallet.apk into a release folder and checks them.
 # Used by the "Publish release" workflow; can also be run by hand.
 #
 #   contrib/dbnc/release-android.sh <commit> <out-dir> <owner/repo>
@@ -13,7 +13,7 @@ set -euo pipefail
 commit="$1"
 out="$2"
 repo="$3"
-apps=(DBNC-Node.apk DBNC-Wallet.apk)
+apps=(DBNC-Node.apk DBNC-Node-Only.apk DBNC-Wallet.apk)
 
 # SHA-256 of the signing certificate "CN=Dabns Domain DBNC Node, O=Dabns Domain".
 DBNC_SIGNER=a9974844629f65c4569c3c443405157218311d72e100c16459c050d7d70ca3e4
