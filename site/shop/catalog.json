@@ -60,6 +60,76 @@
     "sha256": "67a22699005b9d8193d944da0005f3b80f6435f5e6f1c9643e10388d06239231",
     "sealed_key": "02243e5ea637532d299e76e9e6033cdd0474f9c8df368128e343961a83d26872584c794ca26543c5a84c1fea6513600a1143a7839956420fc65d1f94d7c5b2aaf1f8ea4a0f27117909bbaadd65e29bd92800e7f8a1f93b6995e8eee855"
    }
+  },
+  {
+   "id": 5,
+   "name": "Desktop Zero",
+   "description": "Zero the chihuahua lives on your desktop. He walks the taskbar, climbs your windows, naps, fetches his ball, and barks when a new DBNC block is found. One file, nothing to install. No ads. Windows 10 or 11.",
+   "price": "42",
+   "added": "2026-12-26",
+   "file": {
+    "url": "files/5-Desktop-Zero.dbncshop",
+    "name": "Desktop Zero.exe",
+    "size": 15632384,
+    "sha256": "b36c977f837d72b4734a6b6eea1d1cf3ba72bf265872b08d5a03ce29a8e80216",
+    "sealed_key": "026de4dde515e00f61062776ee7a0263a3583a2f5b09ab3853adbd6f2899eea22dbc044bc1c271ed63787ef3f6106e1ef9321bfca70e6617b3be75f89de8b2ff6558e8cc188813f1cd18d5bc11ebb8cf7d451b3e29e96ee68a74d6a7ab"
+   }
+  },
+  {
+   "id": 6,
+   "name": "Hashfall",
+   "description": "A live wallpaper of the real Dabn Coin network. Real block hashes fall like rain, with live height, speed, difficulty and newest blocks. Five colors. One file, nothing to install. No ads. Windows 10 or 11.",
+   "price": "42",
+   "added": "2026-12-26",
+   "file": {
+    "url": "files/6-Hashfall.dbncshop",
+    "name": "Hashfall.exe",
+    "size": 444416,
+    "sha256": "1aea9148d011fc26d03c926ae0f6216ffa605c1f5f53f71c81668b22e7ee27fb",
+    "sealed_key": "02e2428c5aaf126bc7a7cd020c512b78e0a47b16c73e72b6a2e0040298f1153429fafb3f1a27affd2050ea3cc55aef134dcc603f079270271e5205196b67afe869afe6ca1228ebd5a70e408a5b1f1a23015c68b2bf4f61691b7bc6d923"
+   }
+  },
+  {
+   "id": 7,
+   "name": "RigKeeper",
+   "description": "One-button backup to a USB or second drive. Copies only what changed, reads every copy back to check it, and keeps older versions. Backups are plain files (not encrypted). Never uses the internet. No ads, no subscriptions. Windows 10 or 11.",
+   "price": "420",
+   "added": "2026-12-26",
+   "file": {
+    "url": "files/7-RigKeeper.dbncshop",
+    "name": "RigKeeper.exe",
+    "size": 196608,
+    "sha256": "226294b60c91261e82eb4981c2a97ff40cea23190132b02593a34557548596da",
+    "sealed_key": "02c3e37696d7b0b6c52a850ecbf8f6ae07bfe883827690086c2b72a955d444afb28646ad84cc8282d8b2bb3e99f228215377b67d8a856e9c70646efb3d36588cbf6bde294afe555cf0c218f24ab8794fa501297ba429c098fd6c0a0f48"
+   }
+  },
+  {
+   "id": 8,
+   "name": "Blockdelve",
+   "description": "A 3D auto-battler where every room is a real Dabn Coin block, and its hash decides the walls, monsters and loot. Join Dabn and Zero from block 1 to the newest. Plays offline. No ads, nothing to buy inside. Windows 10 or 11.",
+   "price": "840",
+   "added": "2026-12-26",
+   "file": {
+    "url": "files/8-Blockdelve.dbncshop",
+    "name": "Blockdelve Setup 1.0.0.exe",
+    "size": 21653640,
+    "sha256": "c51e3ef3a862b1990051580d4e03dca4398c8b9709ea36e45864ba8601fa4c0a",
+    "sealed_key": "02fcfbe9dcc9d7031a484c4c31421b75b7ed07524d5d264e8764ba7b3debe671798a345782867908cc5282ad848b079be67452a79cff63a8d333ce02e46d04c351a2afcdecefae7689fa4fcd8ac6528b52cd387273e834f39efcd4767d"
+   }
+  },
+  {
+   "id": 9,
+   "name": "Rig Tycoon",
+   "description": "Start with one old PC in a dusty garage and build up to a full mining hall. Watch power, heat, wear and dust while Dabn does the repairs. All coins in the game are pretend. Plays offline. No ads, nothing to buy inside. Windows 10 or 11.",
+   "price": "840",
+   "added": "2026-12-26",
+   "file": {
+    "url": "files/9-Rig-Tycoon.dbncshop",
+    "name": "Rig Tycoon Setup 1.0.0.exe",
+    "size": 8944940,
+    "sha256": "4f8da4b114da0122a9a43dd6ec8696309a9f2f7d8c1741926f5b1b284ee579db",
+    "sealed_key": "03b0df0acc1115e5822d46037bfcfd1631dff1d3a598b52cc23907d9d51dd22c575a6c31c9a026331a026d9bc31b6eaf8ffd894623a940e392f907e7abce08abe643f38f1e2c6335db43e85221d3dd538acf390acab82fc7535b3397a8"
+   }
   }
  ]
 }
