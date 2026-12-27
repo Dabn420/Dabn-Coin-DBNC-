@@ -130,6 +130,20 @@
     "sha256": "4f8da4b114da0122a9a43dd6ec8696309a9f2f7d8c1741926f5b1b284ee579db",
     "sealed_key": "03b0df0acc1115e5822d46037bfcfd1631dff1d3a598b52cc23907d9d51dd22c575a6c31c9a026331a026d9bc31b6eaf8ffd894623a940e392f907e7abce08abe643f38f1e2c6335db43e85221d3dd538acf390acab82fc7535b3397a8"
    }
+  },
+  {
+   "id": 10,
+   "name": "Zeros Slot Machines",
+   "description": "Three original slot machines with Dabn and Zero, live in 3D: build pyramids in Egypt, go deeper in the lake, and set off the zoomies. For adults 18 and older. Pretend coins only, always free: DBNC can't be played, won or cashed out in the game. Keyboard, mouse or controller. Plays offline. No ads, nothing to buy inside. Windows 10 or 11.",
+   "price": "1000",
+   "added": "2026-12-26",
+   "file": {
+    "url": "files/10-Zeros-Slot-Machines.dbncshop",
+    "name": "Zeros Slot Machines Setup 3.0.0.exe",
+    "size": 15916614,
+    "sha256": "73cdf916c0d44d88b1fe4ac4eab64ac3eab5ea5630a333afb1b9b251f2899bd4",
+    "sealed_key": "02f0e661b4fa8234b15ca27d65a8d2c28d2e1de4ffe3be51d50bb56f31e4331a3344e94c7854ad21f30104b3e178aff4285506129946fd9776927855429c11e18e71fff598b486ac35ff19c8fc2e816fa852aa776e1c5f84279825bd5e"
+   }
   }
  ]
 }
