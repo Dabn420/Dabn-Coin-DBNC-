@@ -9,7 +9,7 @@
    "id": 1,
    "name": "Threadbare",
    "description": "A text-only RPG auto-battler. Loot, upgrade, achieve, and watch the game grow.",
-   "price": "420",
+   "price": "42",
    "added": "2026-12-22",
    "file": {
     "url": "files/1-Threadbare.dbncshop",
@@ -23,7 +23,7 @@
    "id": 2,
    "name": "RigCleaner",
    "description": "A PC cleaner with a black and green terminal look. Cleans junk and updates drivers, programs and Windows. No ads, no subscriptions.",
-   "price": "4200",
+   "price": "420",
    "added": "2026-12-22",
    "file": {
     "url": "files/2-RigCleaner.dbncshop",
@@ -37,7 +37,7 @@
    "id": 3,
    "name": "RigCleaner for Android",
    "description": "An Android cleaner with a black and green terminal look. Clears junk, finds big and duplicate files, and shows CPU, RAM and battery. No ads, no internet permission. Android 11 or newer.",
-   "price": "4200",
+   "price": "420",
    "added": "2026-12-22",
    "file": {
     "url": "files/3-RigCleaner-for-Android.dbncshop",
