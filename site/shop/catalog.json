@@ -50,15 +50,15 @@
   {
    "id": 4,
    "name": "Wildmeld",
-   "description": "Meld two animals into a new 3D creature, then meld that one again, near endlessly. 71 animals, real fights with an auto-battle switch, and a forest to explore. Keyboard, mouse or controller. Plays offline. No ads, nothing to buy inside. Windows 10 or 11.",
+   "description": "Meld two animals into a new 3D creature, then meld that one again, near endlessly. 71 animals in an open world of eight areas, from snow to jungle to fire. Real fights with an auto-battle switch. Keyboard, mouse or controller. Plays offline. No ads, nothing to buy inside. Windows 10 or 11.",
    "price": "840",
    "added": "2026-12-26",
    "file": {
-    "url": "files/4-Wildmeld.dbncshop",
-    "name": "Wildmeld Setup 0.5.1.exe",
-    "size": 11610396,
-    "sha256": "3fb1128156d3179a30e3820e83afc8a9e01fc48f7729c95c3e6545840e286b8a",
-    "sealed_key": "036509013d0d4bbb36c5c7427f69168126d8ed49a382d5f91bb05d895b0fcbd24582c86b6326056cdc8786f20e6549feee020830bad260860217a7ae80057066f46a5876807d1cf784da5430cc485b8aa3f1b768652bcc335859bde32c"
+    "url": "files/4-Wildmeld-0.6.dbncshop",
+    "name": "Wildmeld Setup 0.6.0.exe",
+    "size": 11532810,
+    "sha256": "67a22699005b9d8193d944da0005f3b80f6435f5e6f1c9643e10388d06239231",
+    "sealed_key": "02243e5ea637532d299e76e9e6033cdd0474f9c8df368128e343961a83d26872584c794ca26543c5a84c1fea6513600a1143a7839956420fc65d1f94d7c5b2aaf1f8ea4a0f27117909bbaadd65e29bd92800e7f8a1f93b6995e8eee855"
    }
   }
  ]
