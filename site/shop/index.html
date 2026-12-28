@@ -96,13 +96,15 @@
   let cat;
   try { cat = await DBNC.json("catalog.json"); } catch (e) { list.innerHTML = soon; return; }
   const items = (cat.items || []).filter(i => !i.hidden && !i.removed);
-  if (!items.length) { list.innerHTML = soon; return; }
+  const back = (cat.items || []).filter(i => !i.hidden && i.removed && i.soon);   // taken out for now, with a note
+  if (!items.length && !back.length) { list.innerHTML = soon; return; }
   list.innerHTML = items.map(i => {
     const mb = i.file.size / 1e6;
     return `<div class="panel item"><span class="price">${DBNC.esc(i.price)} DBNC</span><h3>${DBNC.esc(i.name)}</h3>` +
       `<p>${DBNC.esc(i.description || "")}</p>` +
       `<div class="file">${DBNC.esc(i.file.name)}${mb >= 0.1 ? " · " + mb.toFixed(1) + " MB" : ""} · buy it in the DBNC Shop app</div></div>`;
-  }).join("");
+  }).join("") + back.map(i => `<div class="panel item"><span class="price">Returning soon</span>` +
+    `<h3>${DBNC.esc(i.name)}</h3><p>${DBNC.esc(i.soon)}</p></div>`).join("");
 })();
 </script>
 </body>
