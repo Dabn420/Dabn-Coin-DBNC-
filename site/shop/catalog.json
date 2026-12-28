@@ -144,6 +144,20 @@
     "sha256": "73cdf916c0d44d88b1fe4ac4eab64ac3eab5ea5630a333afb1b9b251f2899bd4",
     "sealed_key": "02f0e661b4fa8234b15ca27d65a8d2c28d2e1de4ffe3be51d50bb56f31e4331a3344e94c7854ad21f30104b3e178aff4285506129946fd9776927855429c11e18e71fff598b486ac35ff19c8fc2e816fa852aa776e1c5f84279825bd5e"
    }
+  },
+  {
+   "id": 11,
+   "name": "Cat Lock",
+   "description": "Locks your keyboard and mouse so your cats can walk on the desk. Hold Fn + PrtSc (or just PrtSc) for a second to lock, and again to unlock. Turns the mouse light off too, on mice that allow it. Stops paws, not people. No ads, never uses the internet. Windows 10 or 11.",
+   "price": "4.2",
+   "added": "2026-12-27",
+   "file": {
+    "url": "files/11-Cat-Lock.dbncshop",
+    "name": "Dabns Cat Lock.exe",
+    "size": 395776,
+    "sha256": "90fdd5b90314de0f78b87d9ce04b7d19d0e47c856a0ca19e2ed219ca6cea76a6",
+    "sealed_key": "02b620a506b415f014490070a6314a5e373d1af4eaefef2e68c3d1ee3941696f7a15f0826e4f0fba3d732c307432e414e4f420ddb1f05560c5471aa4a3d3ebd0a32281180cdf755203e16f789a377f58e7b20471c3d0c32e9b3c9a1c68"
+   }
   }
  ]
 }
