@@ -227,7 +227,14 @@
 })();
 
 // Video guides: YouTube loads only after a click. Without JavaScript the links open YouTube.
+// One video at a time: starting one puts the other's picture back.
+let playing = null;   // [the player, the picture it replaced]
 function playVideo(box, start) {
+  if (playing) {
+    const [old, pic] = playing;
+    old.replaceWith(pic);
+    if (box === old) box = pic;
+  }
   const f = document.createElement("iframe");
   f.src = "https://www.youtube-nocookie.com/embed/" + box.dataset.yt + "?autoplay=1&rel=0&playsinline=1&start=" + (start || 0);
   f.title = box.getAttribute("aria-label") || "Video";
@@ -239,6 +246,7 @@ function playVideo(box, start) {
   d.dataset.yt = box.dataset.yt;
   d.append(f);
   box.replaceWith(d);
+  playing = [d, box];
   f.focus();
 }
 document.getElementById("videos").addEventListener("click", e => {
