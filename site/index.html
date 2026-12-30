@@ -17,6 +17,7 @@
       <a href="shop/">Shop</a>
       <a href="#download">Download</a>
       <a href="#mine">Mine</a>
+      <a href="#videos">Videos</a>
       <a href="#node">Run a node</a>
       <a href="https://github.com/Dabn420/Dabn-Coin-DBNC-">GitHub</a>
     </nav>
@@ -49,6 +50,28 @@
       <a class="link" href="#node"><b>Run a Node</b><span>Help keep the network going.</span></a>
       <a class="link" href="https://github.com/Dabn420/Dabn-Coin-DBNC-"><b>GitHub</b><span>Source code and releases.</span></a>
     </div>
+  </section>
+
+  <section id="videos" class="videos-sec">
+    <h2>Video guides</h2>
+    <div class="videos">
+      <div>
+        <a class="video" data-yt="VdGEle-tZws" href="https://www.youtube.com/watch?v=VdGEle-tZws" aria-label="Play the full guide">
+          <img src="assets/video-guide.jpg" alt="" width="1120" height="630" loading="lazy"><i class="play"></i></a>
+        <h3>The full guide <span class="muted">90 seconds</span></h3>
+        <p class="jumps">
+          <a data-t="19" href="https://www.youtube.com/watch?v=VdGEle-tZws&amp;t=19s">1. Get the app</a>
+          <a data-t="32" href="https://www.youtube.com/watch?v=VdGEle-tZws&amp;t=32s">2. Make your wallet</a>
+          <a data-t="47" href="https://www.youtube.com/watch?v=VdGEle-tZws&amp;t=47s">3. Start mining</a>
+        </p>
+      </div>
+      <div class="tall">
+        <a class="video" data-yt="XWMoEbGGi7o" href="https://www.youtube.com/shorts/XWMoEbGGi7o" aria-label="Play the quick version">
+          <img src="assets/video-short.jpg" alt="" width="540" height="960" loading="lazy"><i class="play"></i></a>
+        <h3>The quick version <span class="muted">40 seconds</span></h3>
+      </div>
+    </div>
+    <p class="small muted">Mining heats your PC or phone and uses power. DBNC has no set price, so mine it for fun.</p>
   </section>
 
   <div class="live" id="live">
@@ -202,6 +225,29 @@
   }
   setTimeout(live, 60000);
 })();
+
+// Video guides: YouTube loads only after a click. Without JavaScript the links open YouTube.
+function playVideo(box, start) {
+  const f = document.createElement("iframe");
+  f.src = "https://www.youtube-nocookie.com/embed/" + box.dataset.yt + "?autoplay=1&rel=0&playsinline=1&start=" + (start || 0);
+  f.title = box.getAttribute("aria-label") || "Video";
+  f.allow = "autoplay; encrypted-media; picture-in-picture; fullscreen";
+  f.allowFullscreen = true;
+  f.referrerPolicy = "strict-origin-when-cross-origin";
+  const d = document.createElement("div");
+  d.className = "video";
+  d.dataset.yt = box.dataset.yt;
+  d.append(f);
+  box.replaceWith(d);
+  f.focus();
+}
+document.getElementById("videos").addEventListener("click", e => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey) return;   // let people open YouTube in a new tab
+  const jump = e.target.closest("[data-t]"), box = e.target.closest("a.video");
+  if (!jump && !box) return;
+  e.preventDefault();
+  playVideo(box || jump.closest(".videos > div").querySelector(".video"), jump ? jump.dataset.t : 0);
+});
 </script>
 </body>
 </html>
